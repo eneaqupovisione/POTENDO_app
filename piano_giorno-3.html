@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rise — Piano del Giorno</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d12;--surface:#141420;--surface2:#1c1c2c;--surface3:#242436;
+  --border:#2a2a40;--border-light:#3a3a55;
+  --text:#d4c9b0;--text-dim:#6a6080;--text-mid:#9a8f78;
+  --gold:#c9a84c;--gold-dim:#7a6030;
+  --energy:#f0a030;--green:#4a9a5a;--green-dim:#2a5a34;
+  --red:#9a3030;--red-dim:#5a1a1a;--spirit:#c04040;
+  --purple:#6b3fa0;--blue:#4a7abf;--blue-dim:#2a3a5a;
+  --zen:#4a9aba;--node-bg:#181825;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'IM Fell English',serif;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(107,63,160,0.04) 0%,transparent 65%);pointer-events:none}
+.hud-bar{display:flex;gap:6px;padding:10px 16px 8px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.hud-pill{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:border-color 0.2s;user-select:none}
+.hud-pill:hover{border-color:var(--border-light)}
+.hud-label{font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)}
+.hud-value{font-family:'Cinzel',serif;font-size:15px;font-weight:600}
+.hud-pill.monete .hud-value{color:var(--gold)}
+.hud-pill.gemme .hud-value{color:var(--blue)}
+.hud-pill.hp .hud-value{color:var(--spirit)}
+.hud-pill.xp .hud-value{color:var(--green)}
+.piano-header{padding:10px 16px 8px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid var(--border)}
+.piano-label{font-family:'Cinzel',serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim)}
+.piano-title{font-family:'Cinzel',serif;font-size:13px;color:var(--text);letter-spacing:1px}
+.piano-floor{font-family:'Cinzel',serif;font-size:11px;color:var(--gold);background:var(--surface2);border:1px solid var(--gold-dim);padding:3px 10px;border-radius:1px}
+.bottom-bar{display:flex;gap:0;flex-shrink:0;border-top:1px solid var(--border)}
+.nav-btn{flex:1;padding:10px 4px 12px;background:var(--bg);border-right:1px solid var(--border);font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;transition:all 0.15s;text-align:center;user-select:none}
+.nav-btn:last-child{border-right:none}
+.nav-btn:hover{color:var(--text);background:var(--surface)}
+.nav-btn.active{color:var(--gold);background:var(--node-bg);border-top:2px solid var(--gold)}
+.nav-icon{font-size:17px;display:block;margin-bottom:3px}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+.scroll-area{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.scroll-area::-webkit-scrollbar{width:3px}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--border)}
+.sec{font-family:'Cinzel',serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);padding:4px 0 2px;display:flex;align-items:center;gap:8px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+.ch{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden;cursor:pointer;transition:all 0.18s;user-select:none;position:relative}
+.ch:hover{border-color:var(--border-light);background:var(--surface2)}
+.ch.done{background:#111a11;border-color:#2a3a2a;opacity:0.55}
+.ch.late{border-color:var(--red-dim);background:#180f0f}
+.ch.named{border-color:#3a2a50}
+.ch-acc{position:absolute;left:0;top:0;bottom:0;width:3px}
+.ch-acc.regular{background:var(--gold-dim)}
+.ch-acc.named{background:var(--purple)}
+.ch-acc.done{background:var(--green-dim)}
+.ch-acc.late{background:var(--red)}
+.ch-body{padding:11px 13px 11px 18px;display:flex;align-items:center;gap:10px}
+.ch-icon{font-size:18px;width:26px;text-align:center;flex-shrink:0}
+.ch-info{flex:1}
+.ch-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text);line-height:1.3}
+.ch-meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.ch-tag{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 6px;border-radius:1px;text-transform:uppercase}
+.ch-tag.regular{background:rgba(201,168,76,0.1);color:var(--gold-dim);border:1px solid var(--gold-dim)}
+.ch-tag.named{background:rgba(107,63,160,0.1);color:#9b6fd0;border:1px solid #3a2a50}
+.ch-tag.urgente{background:rgba(154,48,48,0.15);color:#c06060;border:1px solid var(--red-dim)}
+.ch-dl{font-size:10px;color:var(--text-dim);font-style:italic}
+.inner-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.inner-tab{flex:1;padding:8px 6px;text-align:center;font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;transition:all 0.15s;border-bottom:2px solid transparent;user-select:none;position:relative}
+.inner-tab.active{color:var(--text);border-bottom-color:var(--gold)}
+.inner-tab:hover:not(.active){color:var(--text-mid)}
+.itab-badge{display:inline-block;background:var(--red);color:#fff;font-size:7px;border-radius:1px;padding:1px 4px;margin-left:3px;vertical-align:middle}
+.mostro{background:var(--surface);border:1px solid #2a1a1a;border-radius:2px;overflow:hidden;position:relative;animation:appear-m 0.4s cubic-bezier(0.16,1,0.3,1)}
+@keyframes appear-m{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.mostro.named{border-color:#3a1a3a}
+.mostro.r-win{border-color:#2a3a2a;opacity:0.5}
+.mostro.r-lose{border-color:#3a1a1a;opacity:0.5}
+.mo-acc{position:absolute;left:0;top:0;bottom:0;width:3px}
+.mo-acc.comune{background:var(--red)}
+.mo-acc.named{background:var(--purple)}
+.mo-acc.res{background:#2a2a2a}
+.mo-body{padding:11px 13px 11px 18px}
+.mo-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.mo-icon{font-size:20px;width:26px;text-align:center;flex-shrink:0}
+.mo-name{font-family:'Cinzel',serif;font-size:12px;line-height:1.3}
+.mo-name.comune{color:#c06060}
+.mo-name.named{color:#c080e0}
+.mo-desc{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:3px;line-height:1.4}
+.mo-tag{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 6px;border-radius:1px;text-transform:uppercase;display:inline-block;margin-top:4px}
+.mo-tag.comune{background:rgba(139,32,32,0.15);color:#c06060;border:1px solid #3a1a1a}
+.mo-tag.named{background:rgba(107,63,160,0.15);color:#c080e0;border:1px solid #3a1a3a}
+.bar-row{display:flex;align-items:center;gap:8px;margin:8px 0 4px}
+.bar-lbl{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);width:40px;flex-shrink:0}
+.bar-track{flex:1;height:4px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.bar-fill{height:100%;border-radius:1px;transition:width 0.5s}
+.bar-fill.forte{background:var(--red)}
+.bar-fill.medio{background:var(--energy)}
+.bar-fill.debole{background:var(--green)}
+.bar-val{font-family:'Cinzel',serif;font-size:9px;color:var(--text-dim);width:24px;text-align:right}
+.mo-outcome{margin-top:8px;padding:6px 10px;border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase}
+.mo-outcome.pending{background:rgba(201,168,76,0.08);color:var(--gold-dim);border:1px solid var(--gold-dim)}
+.mo-outcome.vittoria{background:rgba(74,154,90,0.1);color:var(--green);border:1px solid var(--green-dim)}
+.mo-outcome.sconfitta{background:rgba(154,48,48,0.1);color:#c06060;border:1px solid var(--red-dim)}
+.mo-btns{display:flex;gap:6px;margin-top:8px}
+.mo-btn{flex:1;padding:7px;background:transparent;border:1px solid;border-radius:1px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.15s}
+.mo-btn.win{border-color:var(--green-dim);color:var(--green)}
+.mo-btn.lose{border-color:var(--red-dim);color:#c06060}
+.boss-card{background:var(--surface);border:1px solid #2a1a2a;border-radius:2px;overflow:hidden;position:relative;transition:border-color 0.2s;cursor:pointer}
+.boss-card:hover{border-color:#4a2a5a}
+.boss-card.goal{border-color:#1a2a1a}
+.boss-card.goal:hover{border-color:var(--green-dim)}
+.boss-card.ready{border-color:#6b3fa0;animation:pulse-boss 2s ease-in-out infinite}
+@keyframes pulse-boss{0%,100%{box-shadow:0 0 0 0 rgba(107,63,160,0)}50%{box-shadow:0 0 12px 2px rgba(107,63,160,0.2)}}
+.boss-acc{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--purple)}
+.boss-card.goal .boss-acc{background:var(--green)}
+.boss-body{padding:12px 14px 12px 18px}
+.boss-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.boss-icon{font-size:22px;width:28px;text-align:center;flex-shrink:0}
+.boss-info{flex:1}
+.boss-name{font-family:'Cinzel',serif;font-size:13px;color:var(--text)}
+.boss-name.ready{color:#c080e0}
+.boss-sub{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.boss-badge{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:3px 8px;border-radius:1px;text-transform:uppercase;flex-shrink:0}
+.boss-badge.boss-t{background:rgba(107,63,160,0.15);color:#c080e0;border:1px solid #3a1a3a}
+.boss-badge.goal-t{background:rgba(74,154,90,0.1);color:var(--green);border:1px solid var(--green-dim)}
+.boss-badge.ready-t{background:rgba(107,63,160,0.3);color:#e0a0ff;border:1px solid var(--purple)}
+.boss-prog-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.boss-prog-lbl{font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);flex:1}
+.boss-prog-val{font-family:'Cinzel',serif;font-size:10px;color:var(--text-dim)}
+.boss-track{height:5px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.boss-fill{height:100%;border-radius:1px;transition:width 0.6s}
+.boss-fill.boss-t{background:var(--purple)}
+.boss-fill.goal-t{background:var(--green)}
+.boss-fill.ready-t{background:#c080e0}
+.boss-steps{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.bstep{width:10px;height:10px;border-radius:1px;background:var(--surface3);transition:background 0.3s}
+.bstep.done-boss{background:var(--purple)}
+.bstep.done-goal{background:var(--green)}
+.boss-linked{font-size:9px;color:var(--text-dim);font-style:italic;margin-top:5px}
+.boss-ready-btn{width:100%;margin-top:10px;padding:9px;background:transparent;border:1px solid var(--purple);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#c080e0;cursor:pointer;transition:all 0.2s}
+.boss-ready-btn:hover{background:rgba(107,63,160,0.1)}
+.add-btn{width:100%;padding:10px;background:transparent;border:1px dashed var(--border);border-radius:2px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.add-btn:hover{border-color:var(--purple);color:#9b6fd0}
+.add-form{background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:14px;display:none;flex-direction:column;gap:10px}
+.add-form.open{display:flex}
+.form-lbl{font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px}
+.form-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:1px;padding:8px 10px;color:var(--text);font-family:'IM Fell English',serif;font-size:13px;outline:none}
+.form-row{display:flex;gap:8px}
+.form-sel{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:1px;padding:8px 10px;color:var(--text);font-family:'Cinzel',serif;font-size:9px;outline:none;cursor:pointer}
+.form-btns{display:flex;gap:8px}
+.form-btn{flex:1;padding:9px;border:1px solid;border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;background:transparent}
+.form-btn.ok{border-color:var(--purple);color:#9b6fd0}
+.form-btn.ok:hover{background:rgba(107,63,160,0.1)}
+.form-btn.no{border-color:var(--border);color:var(--text-dim)}
+.loc-card{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden}
+.loc-head{padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.loc-e-lbl{font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--energy);padding:6px 16px 4px;display:flex;justify-content:space-between}
+.loc-e-bar{margin:0 16px 2px;height:6px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.loc-e-fill{height:100%;background:var(--energy);border-radius:1px;transition:width 0.5s}
+.loc-body{padding:4px 16px 0}
+.hud-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.hud-row:last-child{border-bottom:none}
+.row-icon{font-size:16px;width:24px;text-align:center;flex-shrink:0}
+.row-info{flex:1}
+.row-name{font-family:'Cinzel',serif;font-size:11px;color:var(--text)}
+.row-sub{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.row-sub .pos{color:var(--green)}
+.row-sub .neg{color:#c06060}
+.ctrl-row{display:flex;align-items:center;gap:6px}
+.ctrl-btn{width:22px;height:22px;background:var(--surface2);border:1px solid var(--border);border-radius:1px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--text-dim);transition:all 0.15s;user-select:none}
+.ctrl-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+.ctrl-val{font-family:'Cinzel',serif;font-size:13px;color:var(--text);min-width:24px;text-align:center}
+.loc-save{margin:10px 16px 14px;width:calc(100% - 32px);padding:9px;background:transparent;border:1px solid var(--gold-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);cursor:pointer;transition:all 0.2s}
+.loc-save:hover{background:rgba(201,168,76,0.08)}
+.formula-card{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden}
+.fo-head{padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:background 0.15s}
+.fo-head:hover{background:var(--surface2)}
+.fo-icon{font-size:20px;width:26px;text-align:center;flex-shrink:0}
+.fo-info{flex:1}
+.fo-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text)}
+.fo-dur{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.fo-badge{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 6px;border-radius:1px}
+.fo-badge.attivo{background:rgba(74,184,212,0.1);color:var(--zen);border:1px solid rgba(74,184,212,0.3)}
+.fo-badge.disponibile{background:rgba(201,168,76,0.08);color:var(--gold-dim);border:1px solid var(--gold-dim)}
+.fo-badge.esaurita{background:var(--surface3);color:var(--text-dim);border:1px solid var(--border)}
+.fo-dur-bar{height:3px;background:var(--surface3);overflow:hidden}
+.fo-dur-fill{height:100%;background:var(--zen);transition:width 0.5s}
+.fo-body{padding:10px 14px 14px;border-top:1px solid var(--border);display:none}
+.fo-body.open{display:block}
+.fo-effect{font-size:11px;color:var(--text-dim);font-style:italic;line-height:1.6;margin-bottom:10px}
+.fo-uses{font-family:'Cinzel',serif;font-size:9px;color:var(--text-dim);margin-bottom:8px}
+.fo-btn{width:100%;padding:9px;background:transparent;border:1px solid var(--zen);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--zen);cursor:pointer;transition:all 0.2s}
+.fo-btn:hover{background:rgba(74,184,212,0.08)}
+.fo-btn:disabled{opacity:0.3;cursor:not-allowed}
+.buff-card{background:var(--surface);border:1px solid rgba(74,184,212,0.2);border-radius:2px;padding:10px 14px}
+.buff-name{font-family:'Cinzel',serif;font-size:11px;color:var(--zen)}
+.buff-dur{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.buff-bar{height:3px;background:var(--surface3);border-radius:1px;overflow:hidden;margin-top:6px}
+.buff-bar-fill{height:100%;background:var(--zen);border-radius:1px;transition:width 0.5s}
+.evoc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.evoc-card{background:var(--node-bg);border:1px solid var(--border);border-radius:2px;padding:13px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:all 0.18s;user-select:none}
+.evoc-card:hover{border-color:var(--purple);background:var(--surface)}
+.evoc-card.sel{border-color:#9b6fd0;background:rgba(107,63,160,0.08)}
+.evoc-card.used{opacity:0.4;cursor:not-allowed}
+.evoc-card.used:hover{border-color:var(--border);background:var(--node-bg)}
+.evoc-icon{font-size:24px}
+.evoc-name{font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);text-align:center}
+.evoc-lim{font-family:'Cinzel',serif;font-size:9px}
+.evoc-lim.ok{color:var(--green)}
+.evoc-lim.ko{color:#c06060}
+.evoc-confirm{width:100%;padding:12px;background:transparent;border:1px solid #3a2a50;border-radius:1px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#9b6fd0;cursor:pointer;transition:all 0.2s;opacity:0.4}
+.evoc-confirm.ready{opacity:1;border-color:#9b6fd0}
+.evoc-confirm.ready:hover{background:rgba(107,63,160,0.1)}
+.stregone-overlay{position:fixed;inset:0;z-index:190;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.4s;display:flex;align-items:center;justify-content:center}
+.stregone-overlay.active{background:rgba(0,0,0,0.88);pointer-events:all}
+.st-panel{width:92%;max-width:360px;max-height:88vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:2px;opacity:0;transform:scale(0.94) translateY(16px);transition:opacity 0.4s cubic-bezier(0.16,1,0.3,1),transform 0.4s cubic-bezier(0.16,1,0.3,1);box-shadow:0 0 80px rgba(107,63,160,0.18)}
+.stregone-overlay.active .st-panel{opacity:1;transform:scale(1) translateY(0)}
+.st-panel::-webkit-scrollbar{width:3px}
+.st-panel::-webkit-scrollbar-thumb{background:var(--border)}
+.st-head{padding:22px 20px 16px;text-align:center;border-bottom:1px solid var(--border);position:relative}
+.st-close{position:absolute;top:12px;left:14px;background:none;border:none;color:var(--text-dim);font-family:'Cinzel',serif;font-size:13px;cursor:pointer}
+.st-close:hover{color:var(--text)}
+.st-inv{padding:10px 16px 16px}
+.st-item{background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:12px 14px;margin-bottom:6px;cursor:pointer;transition:all 0.18s}
+.st-item:hover{border-color:var(--gold-dim)}
+.st-item.exp{border-color:var(--gold)}
+.st-item-top{display:flex;align-items:center;gap:10px}
+.st-ico{font-size:18px;width:26px;text-align:center;flex-shrink:0}
+.st-info{flex:1}
+.st-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text);display:flex;align-items:center;gap:6px}
+.st-desc{font-size:11px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.st-price{font-family:'Cinzel',serif;font-size:13px;color:var(--gold);flex-shrink:0}
+.st-badge{font-size:7px;font-family:'Cinzel',serif;letter-spacing:1px;padding:2px 5px;border-radius:1px}
+.st-badge.comune{background:var(--surface3);color:var(--text-dim);border:1px solid var(--border)}
+.st-badge.raro{background:rgba(74,122,191,0.15);color:#7aabdf;border:1px solid var(--blue-dim)}
+.st-badge.leggendario{background:rgba(201,132,44,0.15);color:#e8a84c;border:1px solid #6b4a10}
+.st-body{display:none;padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--border)}
+.st-body.open{display:block}
+.st-effects{font-size:11px;color:var(--text-dim);font-style:italic;line-height:1.6;margin-bottom:8px}
+.st-buy{width:100%;padding:8px;background:transparent;border:1px solid var(--gold-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);cursor:pointer;transition:all 0.2s}
+.st-buy:hover{background:rgba(201,168,76,0.1)}
+.st-buy:disabled{opacity:0.3;cursor:not-allowed}
+.sheet-ov{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.3s;display:flex;align-items:flex-end;justify-content:center}
+.sheet-ov.active{background:rgba(0,0,0,0.75);pointer-events:all}
+.sheet-pan{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:2px 2px 0 0;padding:20px 18px 28px;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);max-height:82vh;overflow-y:auto}
+.sheet-pan::-webkit-scrollbar{width:3px}
+.sheet-pan::-webkit-scrollbar-thumb{background:var(--border)}
+.sheet-ov.active .sheet-pan{transform:translateY(0)}
+.sh-handle{width:32px;height:3px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.sh-title{font-family:'Cinzel',serif;font-size:15px;color:var(--text);margin-bottom:4px}
+.sh-sub{font-size:11px;color:var(--text-dim);font-style:italic;margin-bottom:16px}
+.sh-sec{font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);padding:10px 0 6px;border-top:1px solid var(--border);margin-top:4px}
+.ef-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.ef-row:last-child{border-bottom:none}
+.ef-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+.ef-info{flex:1}
+.ef-lbl{font-family:'Cinzel',serif;font-size:11px;color:var(--text)}
+.ef-sub{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.ef-val{font-family:'Cinzel',serif;font-size:11px}
+.ef-val.pos{color:var(--green)}
+.ef-val.neg{color:#c06060}
+.ef-val.gold{color:var(--gold)}
+.sh-btn{width:100%;margin-top:16px;padding:11px;background:transparent;border:1px solid var(--gold-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);cursor:pointer;transition:all 0.2s}
+.sh-btn:hover{background:rgba(201,168,76,0.08)}
+.sh-btn:disabled{opacity:0.3;cursor:not-allowed;border-color:var(--border)}
+.boss-sheet-ov{position:fixed;inset:0;z-index:155;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.3s;display:flex;align-items:flex-end;justify-content:center}
+.boss-sheet-ov.active{background:rgba(0,0,0,0.8);pointer-events:all}
+.boss-sheet-pan{width:100%;max-width:480px;background:var(--surface);border:1px solid #3a1a3a;border-radius:2px 2px 0 0;padding:20px 18px 32px;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);max-height:85vh;overflow-y:auto}
+.boss-sheet-ov.active .boss-sheet-pan{transform:translateY(0)}
+.esito-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.esito-btn{padding:14px 8px;background:transparent;border:1px solid var(--border);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;transition:all 0.18s;text-align:center}
+.esito-btn:hover{border-color:var(--border-light);color:var(--text)}
+.esito-btn.s{border-color:var(--purple);color:#c080e0}
+.esito-btn.a{border-color:var(--blue);color:#7aabdf}
+.esito-btn.b{border-color:var(--gold-dim);color:var(--gold)}
+.esito-btn.f{border-color:var(--red-dim);color:#c06060}
+.hp-ov{position:fixed;inset:0;z-index:160;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.3s;display:flex;align-items:flex-end;justify-content:center}
+.hp-ov.active{background:rgba(0,0,0,0.7);pointer-events:all}
+.hp-pan{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:2px 2px 0 0;padding:20px 18px 32px;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.16,1,0.3,1)}
+.hp-ov.active .hp-pan{transform:translateY(0)}
+.stat-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-lbl{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);width:60px}
+.stat-track{flex:1;height:5px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.stat-fill{height:100%;border-radius:1px;transition:width 0.5s}
+.stat-val{font-family:'Cinzel',serif;font-size:12px;min-width:36px;text-align:right}
+.scontro-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;pointer-events:none;transition:background 0.4s}
+.scontro-ov.active{background:rgba(0,0,0,0.82);pointer-events:all}
+.sc-panel{width:88%;max-width:340px;background:var(--surface);border:1px solid #3a1a1a;border-radius:2px;padding:28px 22px 22px;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(24px) scale(0.96);box-shadow:0 0 60px rgba(139,32,32,0.2);transition:opacity 0.35s cubic-bezier(0.16,1,0.3,1),transform 0.35s cubic-bezier(0.16,1,0.3,1)}
+.scontro-ov.active .sc-panel{opacity:1;transform:translateY(0) scale(1)}
+.sc-panel.named{border-color:#3a1a3a;box-shadow:0 0 60px rgba(107,63,160,0.2)}
+.sc-phase{font-family:'Cinzel',serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim)}
+.sc-icon{font-size:52px;animation:pulse-i 1.2s ease-in-out infinite}
+@keyframes pulse-i{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.sc-icon.shake{animation:shake-i 0.5s ease}
+@keyframes shake-i{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.sc-name{font-family:'Cinzel',serif;font-size:14px;font-weight:600;color:#c06060;text-align:center}
+.sc-name.named{color:#c080e0}
+.sc-desc{font-size:11px;color:var(--text-dim);font-style:italic;text-align:center;line-height:1.5}
+.sc-bars{width:100%;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.sc-bar-row{display:flex;align-items:center;gap:8px}
+.sc-bar-lbl{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);width:44px;flex-shrink:0}
+.sc-bar-track{flex:1;height:5px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.sc-bar-fill{height:100%;border-radius:1px;transition:width 0.6s cubic-bezier(0.4,0,0.2,1)}
+.sc-bar-fill.n{background:var(--red)}
+.sc-bar-fill.g{background:var(--green)}
+.sc-bar-fill.e{background:var(--energy)}
+.sc-bar-val{font-family:'Cinzel',serif;font-size:10px;color:var(--text-dim);width:26px;text-align:right;flex-shrink:0}
+.sc-log{width:100%;min-height:32px;font-size:11px;color:var(--text-dim);font-style:italic;text-align:center;line-height:1.6}
+.sc-log .ll{animation:ll 0.3s ease}
+@keyframes ll{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.sc-esito{font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;text-align:center;padding:8px 20px;border-radius:1px;opacity:0;transition:opacity 0.4s}
+.sc-esito.win{background:rgba(74,154,90,0.1);color:var(--green);border:1px solid var(--green-dim);opacity:1}
+.sc-esito.lose{background:rgba(154,48,48,0.1);color:#c06060;border:1px solid var(--red-dim);opacity:1}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:10px 18px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;color:var(--text);opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;z-index:300}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.win{border-color:var(--green-dim);color:var(--green)}
+.toast.lose{border-color:var(--red-dim);color:#c06060}
+.toast.info{border-color:var(--gold-dim);color:var(--gold)}
+.toast.magic{border-color:rgba(74,184,212,0.4);color:var(--zen)}
+.empty{text-align:center;padding:36px 20px;font-style:italic;color:var(--text-dim);font-size:13px;line-height:1.6}
+.scontri-summary{background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:14px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all 0.18s;user-select:none}
+.scontri-summary:hover{border-color:var(--border-light);background:var(--surface2)}
+.scontri-summary.win{border-left:3px solid var(--green-dim)}
+.scontri-summary.lose{border-left:3px solid var(--red-dim)}
+.ss-left{flex:1}
+.ss-title{font-family:'Cinzel',serif;font-size:13px;color:var(--text)}
+.scontri-summary.win .ss-title{color:var(--green)}
+.scontri-summary.lose .ss-title{color:#c06060}
+.ss-sub{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:3px}
+.ss-arrow{font-size:16px;color:var(--text-dim);transition:transform 0.2s}
+.ss-arrow.open{transform:rotate(90deg)}
+.ss-list{background:var(--node-bg);border:1px solid var(--border);border-top:none;border-radius:0 0 2px 2px;overflow:hidden}
+.ss-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border)}
+.ss-row:last-child{border-bottom:none}
+.ss-row-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+.ss-row-info{flex:1}
+.ss-row-name{font-family:'Cinzel',serif;font-size:11px;color:var(--text)}
+.ss-row-meta{font-size:9px;color:var(--text-dim);font-style:italic;margin-top:2px}
+.ss-row-badge{font-family:'Cinzel',serif;font-size:10px;padding:2px 6px;border-radius:1px}
+.ss-row-badge.win{color:var(--green);background:rgba(74,154,90,0.1);border:1px solid var(--green-dim)}
+.ss-row-badge.lose{color:#c06060;background:rgba(154,48,48,0.1);border:1px solid var(--red-dim)}
+/* CALENDARIO */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.cal-nav-btn{background:none;border:1px solid var(--border);border-radius:1px;padding:4px 10px;font-family:'Cinzel',serif;font-size:11px;color:var(--text-dim);cursor:pointer;transition:all 0.15s}
+.cal-nav-btn:hover{border-color:var(--border-light);color:var(--text)}
+.cal-month-lbl{font-family:'Cinzel',serif;font-size:13px;color:var(--text);letter-spacing:1px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.cal-dow{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);text-align:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.cal-day{min-height:48px;padding:4px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;position:relative}
+.cal-day:nth-child(7n){border-right:none}
+.cal-day:hover{background:var(--surface2)}
+.cal-day.today{background:rgba(201,168,76,0.06)}
+.cal-day.other-month{opacity:0.3}
+.cal-day-num{font-family:'Cinzel',serif;font-size:10px;color:var(--text-dim);margin-bottom:3px}
+.cal-day.today .cal-day-num{color:var(--gold);font-weight:600}
+.cal-dot{width:6px;height:6px;border-radius:1px;display:inline-block;margin:1px}
+.cal-dot.test{background:#c080e0}
+.cal-dot.goal{background:var(--green)}
+.cal-dot.appointment{background:var(--blue)}
+.cal-add-btn{position:absolute;bottom:2px;right:2px;font-size:10px;color:var(--text-dim);opacity:0}
+.cal-day:hover .cal-add-btn{opacity:1}
+/* Lista view */
+.cal-list-item{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden;position:relative;cursor:pointer;transition:all 0.18s;margin:0 14px 8px}
+.cal-list-item:hover{border-color:var(--border-light);background:var(--surface2)}
+.cal-list-acc{position:absolute;left:0;top:0;bottom:0;width:3px}
+.cal-list-acc.test{background:#c080e0}
+.cal-list-acc.goal{background:var(--green)}
+.cal-list-acc.appointment{background:var(--blue)}
+.cal-list-body{padding:10px 12px 10px 16px;display:flex;align-items:center;gap:10px}
+.cal-list-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+.cal-list-info{flex:1}
+.cal-list-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text)}
+.cal-list-meta{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.cal-list-date{font-size:10px;color:var(--text-dim);font-style:italic}
+.cal-prio-badge{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 5px;border-radius:1px;text-transform:uppercase}
+.cal-prio-badge.inderogabile{background:rgba(154,48,48,0.15);color:#c06060;border:1px solid var(--red-dim)}
+.cal-prio-badge.importante{background:rgba(201,168,76,0.1);color:var(--gold);border:1px solid var(--gold-dim)}
+.cal-prio-badge.facoltativa{background:rgba(74,154,90,0.1);color:var(--green);border:1px solid var(--green-dim)}
+.cal-type-btn{flex:1;padding:8px 4px;background:var(--node-bg);border:1px solid var(--border);border-radius:1px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;text-align:center;transition:all 0.15s;user-select:none}
+.cal-type-btn.sel{border-color:#9b6fd0;color:#9b6fd0;background:rgba(107,63,160,0.08)}
+.urgency-bar{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.urgency-lbl{font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);width:60px;flex-shrink:0}
+.urgency-track{flex:1;height:5px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.urgency-fill{height:100%;border-radius:1px;transition:width 0.5s}
+.habit-card{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden;position:relative;cursor:pointer;transition:all 0.18s}
+.habit-card:hover{border-color:var(--border-light);background:var(--surface2)}
+.habit-card.congelata{border-color:var(--blue-dim);opacity:0.7}
+.habit-acc{position:absolute;left:0;top:0;bottom:0;width:3px}
+.habit-body{padding:12px 14px 12px 18px}
+.habit-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.habit-icon{font-size:20px;width:26px;text-align:center;flex-shrink:0}
+.habit-info{flex:1}
+.habit-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text)}
+.habit-cats{font-size:9px;color:var(--text-dim);font-style:italic;margin-top:3px}
+.habit-status{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.habit-badge{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 6px;border-radius:1px;text-transform:uppercase}
+.habit-badge.attiva{background:rgba(154,48,48,0.15);color:#c06060;border:1px solid var(--red-dim)}
+.habit-badge.congelata{background:rgba(74,122,191,0.15);color:#7aabdf;border:1px solid var(--blue-dim)}
+.habit-prog-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.habit-prog-lbl{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);width:60px;flex-shrink:0}
+.habit-prog-track{flex:1;height:4px;background:var(--surface3);border-radius:1px;overflow:hidden}
+.habit-prog-fill{height:100%;border-radius:1px;transition:width 0.5s}
+.habit-prog-val{font-family:'Cinzel',serif;font-size:9px;color:var(--text-dim);width:32px;text-align:right;flex-shrink:0}
+.habit-resist-btn{width:100%;margin-top:10px;padding:9px;background:transparent;border:1px solid var(--green-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--green);cursor:pointer;transition:all 0.2s}
+.habit-resist-btn:hover{background:rgba(74,154,90,0.08)}
+.habit-resist-btn:disabled{opacity:0.3;cursor:not-allowed}
+.hcat-btn{font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border:1px solid var(--border);border-radius:1px;cursor:pointer;color:var(--text-dim);transition:all 0.15s;user-select:none}
+.hcat-btn.sel{border-color:#9b6fd0;color:#9b6fd0;background:rgba(107,63,160,0.08)}
+.impatto-bar{display:flex;gap:3px;margin-top:6px}
+.impatto-dot{width:10px;height:10px;border-radius:1px;background:var(--surface3)}
+.impatto-dot.on{background:var(--red)}
+.effect-tag{display:inline-block;font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;padding:2px 6px;border-radius:1px;border:1px solid var(--red-dim);background:rgba(154,48,48,0.08);color:#c06060;margin:2px}
+.zaino-menu-item{background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:16px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.18s;user-select:none}
+.zaino-menu-item:hover{border-color:var(--border-light);background:var(--surface2)}
+.zaino-menu-icon{font-size:24px;width:32px;text-align:center;flex-shrink:0}
+.zaino-menu-info{flex:1}
+.zaino-menu-name{font-family:'Cinzel',serif;font-size:13px;color:var(--text)}
+.zaino-menu-sub{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:3px}
+.zaino-menu-arrow{font-size:16px;color:var(--text-dim)}
+.zaino-subview{position:fixed;inset:0;z-index:130;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.3s cubic-bezier(0.16,1,0.3,1)}
+.zaino-subview.active{transform:translateX(0)}
+.subview-header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.subview-back{background:none;border:none;color:var(--text-dim);font-family:'Cinzel',serif;font-size:12px;letter-spacing:1px;cursor:pointer;padding:4px 8px 4px 0;transition:color 0.2s}
+.subview-back:hover{color:var(--text)}
+.subview-title{font-family:'Cinzel',serif;font-size:13px;color:var(--text);letter-spacing:1px}
+.equip-item{background:var(--surface);border:1px solid var(--border);border-radius:2px;overflow:hidden;cursor:pointer;transition:all 0.18s;position:relative}
+.equip-item:hover{border-color:var(--border-light);background:var(--surface2)}
+.equip-item.owned{border-color:var(--green-dim)}
+.equip-item.owned:hover{border-color:var(--green)}
+.equip-acc{position:absolute;left:0;top:0;bottom:0;width:3px}
+.equip-acc.owned{background:var(--green)}
+.equip-acc.wanted{background:var(--gold-dim)}
+.equip-body{padding:12px 14px 12px 18px;display:flex;align-items:center;gap:10px}
+.equip-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0}
+.equip-info{flex:1}
+.equip-name{font-family:'Cinzel',serif;font-size:12px;color:var(--text)}
+.equip-cat{font-family:'Cinzel',serif;font-size:7px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);margin-top:3px}
+.equip-price{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.equip-euro{font-family:'Cinzel',serif;font-size:11px;color:var(--text-dim)}
+.equip-gems{font-family:'Cinzel',serif;font-size:11px;color:var(--blue)}
+.equip-owned-badge{font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;background:rgba(74,154,90,0.1);color:var(--green);border:1px solid var(--green-dim);padding:2px 7px;border-radius:1px}
+.equip-sheet-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0);pointer-events:none;transition:background 0.3s;display:flex;align-items:flex-end;justify-content:center}
+.equip-sheet-ov.active{background:rgba(0,0,0,0.78);pointer-events:all}
+.equip-sheet-pan{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:2px 2px 0 0;padding:20px 18px 32px;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);max-height:85vh;overflow-y:auto}
+.equip-sheet-pan::-webkit-scrollbar{width:3px}
+.equip-sheet-pan::-webkit-scrollbar-thumb{background:var(--border)}
+.equip-sheet-ov.active .equip-sheet-pan{transform:translateY(0)}
+.equip-detail-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.equip-detail-icon{font-size:36px}
+.equip-detail-info{flex:1}
+.equip-detail-name{font-family:'Cinzel',serif;font-size:16px;color:var(--text);margin-bottom:4px}
+.equip-detail-cat{font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim)}
+.equip-stat-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.equip-stat-row:last-child{border-bottom:none}
+.equip-stat-lbl{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)}
+.equip-stat-val{font-family:'Cinzel',serif;font-size:12px}
+.equip-buy-btn{width:100%;margin-top:16px;padding:12px;background:transparent;border:1px solid var(--gold-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);cursor:pointer;transition:all 0.2s}
+.equip-buy-btn:hover{background:rgba(201,168,76,0.08)}
+.equip-buy-btn.owned-btn{border-color:var(--green-dim);color:var(--green)}
+.placeholder-view{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:40px 20px;text-align:center}
+.placeholder-icon{font-size:48px;margin-bottom:16px;opacity:0.4}
+.placeholder-title{font-family:'Cinzel',serif;font-size:14px;color:var(--text-dim);margin-bottom:8px}
+.placeholder-sub{font-size:11px;color:var(--text-dim);font-style:italic;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="hud-bar">
+  <div class="hud-pill monete"><span class="hud-label">Monete</span><span class="hud-value" id="hudM">340</span></div>
+  <div class="hud-pill gemme"><span class="hud-label">Gemme</span><span class="hud-value" id="hudG">12</span></div>
+  <div class="hud-pill hp" onclick="openHp()"><span class="hud-label">HP</span><span class="hud-value" id="hudH">78</span></div>
+  <div class="hud-pill xp" onclick="openLevels()"><span class="hud-label">Master</span><span class="hud-value" id="hudX">LV 2</span></div>
+</div>
+<div class="piano-header">
+  <div>
+    <div class="piano-label">Dungeon Settimana III</div>
+    <div class="piano-title">Piano 2 — Martedì</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+    <div class="piano-floor">Floor 2 / 7</div>
+    <div style="font-size:11px;color:var(--text-dim);font-style:italic" id="clock">--:--</div>
+  </div>
+</div>
+<div class="view active" id="view-piano">
+  <div class="inner-tabs">
+    <div class="inner-tab active" id="itab-varchi" onclick="switchInner('varchi')">Varchi</div>
+    <div class="inner-tab" id="itab-scontri" onclick="switchInner('scontri')">Scontri<span class="itab-badge" id="ibadge-scontri">2</span></div>
+    <div class="inner-tab" id="itab-boss" onclick="switchInner('boss')">Boss</div>
+  </div>
+  <div class="scroll-area" id="pianoList"></div>
+</div>
+<div class="view" id="view-locanda">
+  <div class="scroll-area">
+    <div class="loc-card">
+      <div class="loc-head">
+        <div style="font-size:22px">🏚️</div>
+        <div style="flex:1"><div style="font-family:'Cinzel',serif;font-size:13px;color:var(--text)">Locanda</div>
+          <div style="font-size:11px;color:var(--text-dim);font-style:italic;margin-top:2px">Registra i valori vitali</div></div>
+        <div style="font-family:'Cinzel',serif;font-size:14px;color:var(--energy)" id="locEPct">0%</div>
+      </div>
+      <div class="loc-e-lbl"><span>Energia</span><span id="locELbl">—</span></div>
+      <div class="loc-e-bar"><div class="loc-e-fill" id="locEBar" style="width:0%"></div></div>
+      <div class="loc-body" id="locBody"></div>
+      <button class="loc-save" onclick="saveLocanda()">Salva check-in</button>
+    </div>
+  </div>
+</div>
+<div class="view" id="view-formulario"><div class="scroll-area" id="formularioList"></div></div>
+<div class="view" id="view-stregone">
+  <div class="scroll-area">
+    <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);padding:4px 0 10px;text-align:center">Evoca lo Stregone</div>
+    <div style="font-size:11px;color:var(--text-dim);font-style:italic;text-align:center;margin-bottom:14px">Dichiara cosa hai fatto. Più è intenso, meglio porta.</div>
+    <div class="evoc-grid" id="evocGrid"></div>
+    <button class="evoc-confirm" id="evocBtn" onclick="confirmEvoc()" disabled>✦ Evoca</button>
+  </div>
+</div>
+<div class="view" id="view-zaino"><div class="scroll-area" id="zainoList"></div></div>
+<div class="bottom-bar">
+  <div class="nav-btn active" id="nav-piano" onclick="switchTab('piano')"><span class="nav-icon">⚔️</span>Piano</div>
+  <div class="nav-btn" id="nav-locanda" onclick="switchTab('locanda')"><span class="nav-icon">🏚️</span>Locanda</div>
+  <div class="nav-btn" id="nav-formulario" onclick="switchTab('formulario')"><span class="nav-icon">✨</span>Formulario</div>
+  <div class="nav-btn" id="nav-stregone" onclick="switchTab('stregone')"><span class="nav-icon">🧙</span>Stregone</div>
+  <div class="nav-btn" id="nav-zaino" onclick="switchTab('zaino')"><span class="nav-icon">🎒</span>Zaino</div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="sheet-ov" id="varcoOv" onclick="if(event.target.id==='varcoOv')closeVarco()">
+  <div class="sheet-pan">
+    <div class="sh-handle"></div>
+    <div style="font-size:28px;text-align:center;margin-bottom:8px" id="vIcon">📚</div>
+    <div class="sh-title" id="vName">—</div><div class="sh-sub" id="vSub">—</div>
+    <div class="sh-sec">Se completi</div><div id="vWin"></div>
+    <div class="sh-sec">Se non completi</div><div id="vLose"></div>
+    <div class="sh-sec">Mostri generati se aperto</div><div id="vMostri"></div>
+    <button class="sh-btn" id="vBtn" onclick="completeVarco()">Segna come completato</button>
+  </div>
+</div>
+<div class="boss-sheet-ov" id="bossOv" onclick="if(event.target.id==='bossOv')closeBoss()">
+  <div class="boss-sheet-pan">
+    <div class="sh-handle"></div>
+    <div style="font-size:32px;text-align:center;margin-bottom:8px" id="bIcon">📖</div>
+    <div class="sh-title" id="bName">—</div><div class="sh-sub" id="bSub">—</div>
+    <div id="bReady" style="display:none">
+      <div style="font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#c080e0;margin:12px 0 6px">Dichiara il risultato</div>
+      <div class="esito-grid" id="bEsiti"></div>
+    </div>
+    <div id="bProg">
+      <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin:12px 0 6px">Avanzamento</div>
+      <div id="bProgDetail"></div>
+    </div>
+  </div>
+</div>
+<div class="hp-ov" id="hpOv" onclick="if(event.target.id==='hpOv')closeHp()">
+  <div class="hp-pan">
+    <div class="sh-handle"></div>
+    <div style="font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);text-align:center;margin-bottom:14px">Stato del Giocatore</div>
+    <div class="stat-row"><span class="stat-lbl">HP</span><div class="stat-track"><div class="stat-fill" id="hpFill" style="background:var(--spirit);width:78%"></div></div><span class="stat-val" style="color:var(--spirit)" id="hpVal">78</span></div>
+    <div class="stat-row"><span class="stat-lbl">Energia</span><div class="stat-track"><div class="stat-fill" id="eFill" style="background:var(--energy);width:0%"></div></div><span class="stat-val" style="color:var(--energy)" id="eVal">0%</span></div>
+    <div style="font-size:10px;color:var(--text-dim);font-style:italic;margin-top:10px;text-align:center;line-height:1.6">Energia alta → attacchi più forti, meno danni subiti.</div>
+    <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin:14px 0 6px">Contributi</div>
+    <div id="eBreakdown"></div>
+  </div>
+</div>
+<div class="stregone-overlay" id="stOv">
+  <div class="st-panel">
+    <div class="st-head">
+      <button class="st-close" onclick="closeSt()">✕</button>
+      <div style="font-size:42px;margin-bottom:8px">🧙</div>
+      <div style="font-family:'Cinzel',serif;font-size:16px;color:var(--text)">Lo Stregone Errante</div>
+      <div style="font-size:11px;color:#9b6fd0;font-style:italic;margin-top:4px" id="stEvocLbl">evocato con: —</div>
+      <div style="font-family:'Cinzel',serif;font-size:14px;color:var(--gold);margin-top:8px" id="stMonete">340 🪙</div>
+    </div>
+    <div class="st-inv" id="stInv"></div>
+  </div>
+</div>
+<div class="equip-sheet-ov" id="equipSheetOv" onclick="if(event.target.id==='equipSheetOv')closeEquipSheet()">
+  <div class="equip-sheet-pan" id="equipSheetPan"></div>
+</div>
+<!-- LIVELLI SHEET -->
+<div class="hp-ov" id="levOv" onclick="if(event.target.id==='levOv')closeLevels()">
+  <div class="hp-pan">
+    <div class="sh-handle"></div>
+    <div style="font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);text-align:center;margin-bottom:14px">Livelli & Progressione</div>
+    <div id="levContent"></div>
+  </div>
+</div>
+<div class="scontro-ov" id="scOv"
+ onclick="if(event.target.id==='scOv')closeSc()">
+  <div class="sc-panel" id="scPanel">
+    <div class="sc-phase" id="scPhase">⚠ Scontro in arrivo</div>
+    <div class="sc-icon" id="scIcon">🌑</div>
+    <div class="sc-name" id="scName">—</div>
+    <div class="sc-desc" id="scDesc">—</div>
+    <div class="sc-bars">
+      <div class="sc-bar-row"><div class="sc-bar-lbl">Nemico</div><div class="sc-bar-track"><div class="sc-bar-fill n" id="scN" style="width:80%"></div></div><div class="sc-bar-val" id="scNv">80</div></div>
+      <div class="sc-bar-row"><div class="sc-bar-lbl">Tu</div><div class="sc-bar-track"><div class="sc-bar-fill g" id="scG" style="width:78%"></div></div><div class="sc-bar-val" id="scGv">78</div></div>
+
+    </div>
+    <div class="sc-log" id="scLog"></div>
+    <div class="sc-esito" id="scEsito"></div>
+  </div>
+</div>
+<script>
+const S={
+  monete:340, gemme:12, hp:78, energia:0,
+  evocUsed:{}, formulaBuffs:[],
+  // Livelli macrocategorie
+  livelli:{corpo:3, mente:2, opera:1, spirito:1},
+  // XP per categoria
+  xp:{corpo:45, mente:20, opera:5, spirito:8},
+  // KO counter settimanale
+  koCount:0,
+};
+
+// Formula XP per level up (ispirata Habitica)
+function xpPerLevel(lvl){ return Math.round((0.2*lvl*lvl + 8*lvl + 80)/10)*10; }
+
+// Livello MASTER = media semplice arrotondata
+function masterLevel(){ return Math.round((S.livelli.corpo+S.livelli.mente+S.livelli.opera+S.livelli.spirito)/4); }
+
+// Guadagna XP in una categoria, gestisce level up
+function gainXP(cat, amount){
+  if(!S.xp[cat]) S.xp[cat]=0;
+  if(!S.livelli[cat]) S.livelli[cat]=1;
+  S.xp[cat]+=amount;
+  const needed=xpPerLevel(S.livelli[cat]);
+  if(S.xp[cat]>=needed){
+    S.xp[cat]-=needed;
+    S.livelli[cat]++;
+    const prevMaster=masterLevel();
+    toast('⬆ '+cat.charAt(0).toUpperCase()+cat.slice(1)+' LV '+S.livelli[cat],'win');
+    // Check master level up
+    setTimeout(()=>{
+      const newMaster=masterLevel();
+      if(newMaster>prevMaster){
+        S.gemme+=5; S.hp=100; updHUD();
+        toast('★ MASTER LV '+newMaster+' · +5 Gemme · HP pieno!','win');
+      }
+    },1200);
+  }
+  updHUD();
+}
+
+// Calcola effetti categoria sullo scontro
+// Calcola intensità maledizione (0.0 - 1.0) basata sui passi rimanenti
+function curseIntensity(h){
+  if(h.congelata) return 0;
+  const needed = passiNecessari(h);
+  const rimasti = needed - h.progressoAttuale;
+  return Math.max(0, Math.min(1, rimasti / needed));
+}
+
+// Calcola tutti i debuff attivi dalle maledizioni sugli scontri
+function curseDebuffs(){
+  const d = {
+    damageDealtMalus:  0,   // Corpo: riduce attacco
+    damageReduceMalus: 0,   // Corpo: riduce difesa (aumenta danno ricevuto)
+    critMalus:         0,   // Mente: riduce critico
+    moneteMalus:       0,   // Opera: riduce monete
+    xpMalus:           0,   // Opera: riduce XP
+    dropMalus:         0,   // Spirito: riduce drop
+    energiaMalus:      0,   // Spirito: riduce energia
+    buffElim:          false, // Mente: elimina buff post-card
+    activeList:        [],  // per il log visivo
+  };
+  const IMPATTO_MOD2 = {lieve:0.5, medio:1.0, forte:1.5, devastante:2.0};
+
+  habits.forEach(h=>{
+    const intensity = curseIntensity(h);
+    if(intensity <= 0) return;
+    const mod = (IMPATTO_MOD2[h.impatto]||1) * intensity;
+
+    h.categorie.forEach(cat=>{
+      if(cat==='corpo'){
+        d.damageDealtMalus  += 0.08 * mod;
+        d.damageReduceMalus += 0.08 * mod;
+        if(intensity > 0.1) d.activeList.push({name:h.nome, effect:'Corpo: -'+Math.round(8*mod)+'% att/dif', intensity});
+      }
+      if(cat==='mente'){
+        d.critMalus += 0.08 * mod;
+        if(intensity > 0.5) d.buffElim = true;
+        if(intensity > 0.1) d.activeList.push({name:h.nome, effect:'Mente: -'+Math.round(8*mod)+'% critico', intensity});
+      }
+      if(cat==='opera'){
+        d.moneteMalus += 0.10 * mod;
+        d.xpMalus     += 0.10 * mod;
+        if(intensity > 0.1) d.activeList.push({name:h.nome, effect:'Opera: -'+Math.round(10*mod)+'% monete', intensity});
+      }
+      if(cat==='spirito'){
+        d.dropMalus    += 0.08 * mod;
+        d.energiaMalus += 0.10 * mod;
+        if(intensity > 0.1) d.activeList.push({name:h.nome, effect:'Spirito: -'+Math.round(8*mod)+'% drop', intensity});
+      }
+    });
+  });
+
+  return d;
+}
+
+function combatBonuses(){
+  const c=S.livelli.corpo, m=S.livelli.mente, o=S.livelli.opera, sp=S.livelli.spirito;
+  const cd = curseDebuffs();
+  return {
+    damageDealt:   Math.max(0.1, 1 + c*0.01 - cd.damageDealtMalus),
+    damageReduce:  Math.max(0,   c*0.01 - cd.damageReduceMalus),
+    critChance:    Math.max(0.02, 0.10 + m*0.02 - cd.critMalus),
+    moneteBonus:   Math.max(0.1, 1 + o*0.05 - cd.moneteMalus),
+    dropBonus:     Math.max(0,   sp*0.03 - cd.dropMalus),
+    energiaEff:    Math.max(0,   S.energia - cd.energiaMalus * 100),
+    buffElim:      cd.buffElim,
+    curseList:     cd.activeList,
+  };
+}
+const challenges=[
+  {id:'c1',icon:'📚',name:'Studio Microeconomia',tipo:'regular',deadline:'23:59',done:false,late:false,bossLink:'b1'},
+  {id:'c2',icon:'🥊',name:'Allenamento Boxe',tipo:'regular',deadline:'21:00',done:true,late:false,bossLink:null},
+  {id:'c3',icon:'🚗',name:'Auto dal meccanico',tipo:'named',deadline:'12:00',done:false,late:true,bossLink:null},
+  {id:'c4',icon:'💼',name:'Turno al Solymar',tipo:'regular',deadline:'23:00',done:false,late:false,bossLink:null},
+  {id:'c5',icon:'📧',name:'Rispondere email Urby',tipo:'named',deadline:'domani',done:false,late:false,bossLink:null},
+];
+const bosses=[
+  {id:'b1',icon:'📖',tipo:'boss',name:'Esame di Economia',sub:'Microeconomia · 10 giorni',stepsTotal:10,stepsDone:1,linkedCard:'c1',linkedLabel:'card Studio Economia',esito:null,
+    esitiDef:[{key:'s',label:'30 / Lode',desc:'Vittoria totale',rew:'+200 Gemme'},{key:'a',label:'27–29',desc:'Vittoria',rew:'+120 Gemme'},{key:'b',label:'18–26',desc:'Vittoria parziale',rew:'+60 Gemme'},{key:'f',label:'Non superato',desc:'Sconfitta',rew:'−30 HP'}]},
+  {id:'b2',icon:'🏆',tipo:'goal',name:'Planche progressivo',sub:'Goal a lungo termine',stepsTotal:20,stepsDone:7,linkedCard:null,linkedLabel:'sessioni calisthenics',esito:null,
+    esitiDef:[{key:'s',label:'Planche full',desc:'Vittoria totale',rew:'+5 Gemme'},{key:'a',label:'Straddle',desc:'Vittoria parziale',rew:'+3 Gemme'}]},
+];
+// Classi mostri per categoria
+const MONSTER_CLASSES = {
+  corpo:[
+    {nome:'Ombra della Sedentarietà',icon:'🌑',desc:'Generata da giorni senza movimento.'},
+    {nome:'Spettro della Stanchezza',icon:'😴',desc:'Alimentata da sonno insufficiente.'},
+    {nome:'Demone del Rimando Fisico',icon:'🔩',desc:'Cresce ogni giorno che rimandi l\'allenamento.'},
+  ],
+  mente:[
+    {nome:'Ombra dello Studio',icon:'📖',desc:'Generata da giorni senza studio.'},
+    {nome:'Nebbia dell\'Ignoranza',icon:'🌫️',desc:'Si infittisce quando le card Mente vengono ignorate.'},
+    {nome:'Guardiano dell\'Esame',icon:'📋',desc:'Si potenzia avvicinandosi alla scadenza del test.'},
+  ],
+  opera:[
+    {nome:'Ombra dell\'Inerzia',icon:'⚙️',desc:'Generata da giorni senza task Opera.'},
+    {nome:'Guardiano della Scadenza',icon:'🕰️',desc:'Evocato da varchi named scaduti.'},
+    {nome:'Spettro del Debito',icon:'💸',desc:'Generato da card Portafoglio ignorate.'},
+  ],
+  spirito:[
+    {nome:'Ombra dell\'Apatia',icon:'🌀',desc:'Generata da giorni senza svago consapevole.'},
+    {nome:'Spettro dell\'Isolamento',icon:'🕸️',desc:'Cresce senza esperienze o contatti sociali.'},
+  ],
+};
+
+const RARITY_TIERS = {
+  comune:    {label:'comune',    monete:10, dropChance:0,    gemChance:0,    color:'#c06060'},
+  noncomune: {label:'non comune',monete:20, dropChance:0.20, gemChance:0,    color:var_energy()},
+  raro:      {label:'raro',      monete:40, dropChance:0.30, gemChance:0.10, color:'#7aabdf'},
+  named:     {label:'named',     monete:60, dropChance:0.40, gemChance:0.15, color:'#c080e0'},
+};
+function var_energy(){return '#f0a030';}
+
+// Genera mostri per il giorno basandosi su livelli, maledizioni, varchi
+function generateDailyMonsters(){
+  const monsters=[];
+
+  // Seed maledizioni attive
+  const maledizioni=[
+    {id:'mal1',tipo:'forza',cat:'opera',nome:'Maledizione dell\'Inerzia',desc:'Potenzia i mostri Opera del 35%',potenziamento:1.35,active:true},
+    {id:'mal2',tipo:'frequenza',cat:'corpo',nome:'Maledizione della Pigrizia',desc:'Aumenta la frequenza dei mostri Corpo (×1.5)',moltiplicatore:1.5,active:true},
+  ];
+
+  // Peso per categoria (inversamente proporzionale al livello)
+  const cats=['corpo','mente','opera','spirito'];
+  const pesi=cats.map(c=>Math.max(1,10-S.livelli[c]));
+  const totPeso=pesi.reduce((a,b)=>a+b,0);
+
+  // Volume base 12 mostri, modificato da maledizioni frequenza
+  let volume=12;
+  maledizioni.filter(m=>m.active&&m.tipo==='frequenza').forEach(m=>{
+    volume=Math.round(volume*m.moltiplicatore);
+  });
+  volume=Math.min(volume,20);
+
+  // Distribuzione per categoria
+  cats.forEach((cat,i)=>{
+    const count=Math.round((pesi[i]/totPeso)*volume);
+    for(let k=0;k<count;k++){
+      const classe=MONSTER_CLASSES[cat][Math.floor(Math.random()*MONSTER_CLASSES[cat].length)];
+      // Rarità: base comune, +chance non comune/raro con livello alto o varchi rimandati
+      const lateVarchi=challenges.filter(c=>c.late&&!c.done).length;
+      const rand=Math.random();
+      let rarità='comune';
+      if(rand<0.03) rarità='named';
+      else if(rand<0.15+lateVarchi*0.05) rarità='raro';
+      else if(rand<0.40) rarità='noncomune';
+
+      // Forza base scaling con livello categoria
+      let forzaBase=30+Math.random()*40;
+      if(rarità==='noncomune') forzaBase+=15;
+      if(rarità==='raro') forzaBase+=25;
+      if(rarità==='named') forzaBase+=35;
+      forzaBase*=(1+S.livelli[cat]*0.1);
+
+      // Maledizione Tipo Forza
+      const malForza=maledizioni.find(m=>m.active&&m.tipo==='forza'&&m.cat===cat);
+      if(malForza) forzaBase*=malForza.potenziamento;
+
+      monsters.push({
+        id:'m'+Date.now()+k+cat,
+        icon:classe.icon,
+        tipo:rarità==='named'?'named':'comune',
+        rarità,
+        cat,
+        name:rarità==='named'?classe.nome+' [Named]':classe.nome,
+        desc:classe.desc,
+        forza:Math.min(100,Math.round(forzaBase)),
+        fonte:cat,
+        stato:'pending',
+        maledetto:!!malForza,
+      });
+    }
+  });
+
+  // Aggiungi mostro named fisso da varco scaduto (seed)
+  monsters.push({
+    id:'m_named_seed',icon:'🕰️',tipo:'named',rarità:'named',cat:'opera',
+    name:'Guardiano della Scadenza',desc:'Evocato dal varco "Auto dal meccanico" scaduto.',
+    forza:Math.min(100,Math.round(88*(1+S.livelli.opera*0.1)*1.35)),
+    fonte:'varco scaduto',stato:'pending',maledetto:true,
+  });
+
+  // Auto-risolvi la maggior parte in background (simulazione giornata già trascorsa)
+  // Lascia 1-2 pending per l'overlay live, il resto già concluso
+  const cb0 = {damageDealt:1+S.livelli.corpo*0.01, damageReduce:S.livelli.corpo*0.01,
+                critChance:0.10+S.livelli.mente*0.02, moneteBonus:1+S.livelli.opera*0.05,
+                dropBonus:S.livelli.spirito*0.03};
+  let pendingCount = 0;
+  monsters.forEach((m,idx)=>{
+    if(pendingCount >= 2){ // lascia max 2 pending per overlay live
+      // Simula esito in background
+      const playerPow = (S.hp + 15 + (Math.random()<cb0.critChance?20:0) + S.energia*0.2) * cb0.damageDealt;
+      const vince = playerPow >= m.forza*(1-cb0.damageReduce);
+      m.stato = vince ? 'vittoria' : 'sconfitta';
+      m.moneteGuadagnate = vince ? Math.round((RARITY_TIERS[m.rarità||'comune']?.monete||10)*cb0.moneteBonus) : 0;
+      m.hpPerso = vince ? 0 : Math.round(12*(1-cb0.damageReduce));
+      m.dropOttenuto = vince && Math.random()<(RARITY_TIERS[m.rarità||'comune']?.dropChance||0)+cb0.dropBonus;
+      m.gemOttenuta = vince && Math.random()<(RARITY_TIERS[m.rarità||'comune']?.gemChance||0);
+      // Applica effetti sul giocatore
+      S.monete += m.moneteGuadagnate;
+      if(m.dropOttenuto) S.hp = Math.min(100, S.hp+15);
+      if(m.gemOttenuta) S.gemme += 5;
+      if(!vince) S.hp = Math.max(0, S.hp - m.hpPerso);
+    } else if(m.stato==='pending'){
+      pendingCount++;
+    }
+  });
+
+  return monsters;
+}
+
+const mostri = generateDailyMonsters();
+const locF=[
+  {key:'sonno',icon:'🛏️',label:'Sonno',val:6,max:9,sub:()=>{const v=locF.find(f=>f.key==='sonno').val;return v>=7?'<span class="pos">ottimale +35pt</span>':v>=6?'sufficiente +20pt':'<span class="neg">sotto target</span>'}},
+  {key:'acqua',icon:'💧',label:'Acqua',val:8,max:15,sub:()=>{const v=locF.find(f=>f.key==='acqua').val;return `200ml/bic · target 10 · <span class="${v>=10?'pos':''}">+${Math.min(v,10)*2}pt</span>`}},
+  {key:'verdura',icon:'🥦',label:'Verdura',val:2,max:5,sub:()=>{const v=locF.find(f=>f.key==='verdura').val;return `target 3 · <span class="${v>=3?'pos':''}">+${Math.min(v,3)*5}pt</span>`}},
+  {key:'frutta',icon:'🍎',label:'Frutta',val:1,max:4,sub:()=>{const v=locF.find(f=>f.key==='frutta').val;return `target 2 · <span class="${v>=2?'pos':''}">+${Math.min(v,2)*4}pt</span>`}},
+  {key:'junk',icon:'🍔',label:'Junk food',val:0,max:5,sub:()=>{const v=locF.find(f=>f.key==='junk').val;return v===0?'<span class="pos">perfetto</span>':`<span class="neg">-${v*5}pt</span>`}},
+  {key:'snooze',icon:'⏰',label:'Snooze',val:1,max:5,sub:()=>{const v=locF.find(f=>f.key==='snooze').val;return v===0?'<span class="pos">sveglia diretta</span>':`<span class="neg">-${v*4}pt</span>`}},
+];
+function calcE(){
+  const s=locF.find(f=>f.key==='sonno').val,a=locF.find(f=>f.key==='acqua').val;
+  const v=locF.find(f=>f.key==='verdura').val,fr=locF.find(f=>f.key==='frutta').val;
+  const j=locF.find(f=>f.key==='junk').val,sn=locF.find(f=>f.key==='snooze').val;
+  let p=s>=7?35:s>=6?20:Math.max(0,Math.round((s/6)*10));
+  p+=Math.min(a,10)*2+Math.min(v,3)*5+Math.min(fr,2)*4-j*5-sn*4;
+  S.formulaBuffs.forEach(b=>{if(b.stat==='energia')p+=b.amount;});
+  // Applica malus energia da maledizioni Spirito
+  const cd2 = curseDebuffs();
+  p -= cd2.energiaMalus * 100;
+  return Math.max(0,Math.min(100,Math.round(p)));
+}
+const formule=[
+  {id:'fo1',icon:'🤸',name:'Stretching',effect:'+8 HP · +6 Energia',durataH:48,baseEff:{hp:8,energia:6},maxUses:3,desc:'Mobilità articolare. Effetto lungo.'},
+  {id:'fo2',icon:'🧘',name:'Respiro profondo',effect:'+4 Energia · riduce stress',durataH:4,baseEff:{hp:2,energia:4},maxUses:4,desc:'Respirazione consapevole.'},
+  {id:'fo3',icon:'🚶',name:'Passeggiata breve',effect:'+6 HP · +4 Energia',durataH:6,baseEff:{hp:6,energia:4},maxUses:2,desc:'Movimento leggero.'},
+  {id:'fo4',icon:'📖',name:'30 min lettura',effect:'+30 XP · +3 Energia',durataH:12,baseEff:{xp:30,energia:3},maxUses:3,desc:'Lettura attiva.'},
+];
+const evocazioni=[
+  {id:'ev1',icon:'🚿',name:'Doccia fredda',limite:1,catalog:['buff_power','oggetto_raro','gemme_bonus','anime']},
+  {id:'ev2',icon:'🚴',name:'Bici al lavoro',limite:1,catalog:['anime','buff_energy','oggetto_comune']},
+  {id:'ev3',icon:'💪',name:'Challenge fisica',limite:2,catalog:['buff_piccolo','oggetto_comune','caffe']},
+  {id:'ev4',icon:'🌅',name:"Sveglia all'alba",limite:1,catalog:['buff_power','oggetto_raro','gemme_bonus']},
+  {id:'ev5',icon:'🧘',name:'5 min meditazione',limite:2,catalog:['buff_zen','oggetto_comune','caffe']},
+];
+const CAT={
+  'caffe':{icon:'☕',name:'Caffè',badge:'comune',price:30,desc:'Pausa meritata.',effects:'+20 Energia immediata',energyBonus:20},
+  'anime':{icon:'📺',name:'Episodio anime',badge:'comune',price:60,desc:'Senza sensi di colpa.',effects:'+Spirit · rimuove Stress',energyBonus:0},
+  'oggetto_comune':{icon:'🎁',name:'Oggetto comune',badge:'comune',price:50,desc:'Dal sacco.',effects:'+30 Monete',energyBonus:0},
+  'buff_piccolo':{icon:'✨',name:'Buff leggero',badge:'comune',price:40,desc:'Piccola scintilla.',effects:'+5% stat casuale · 4h',energyBonus:10},
+  'buff_energy':{icon:'⚡',name:'Buff Energia',badge:'raro',price:80,desc:'Slancio.',effects:'+20 Energia · fino a notte',energyBonus:20},
+  'buff_zen':{icon:'🌊',name:'Buff Zen',badge:'raro',price:80,desc:'Lucidità.',effects:'+15 Energia · riduce danno',energyBonus:15},
+  'buff_power':{icon:'🔥',name:'Buff Power',badge:'raro',price:100,desc:'Forza.',effects:'+25 Energia · mostri -15 forza',energyBonus:25},
+  'oggetto_raro':{icon:'💠',name:'Oggetto raro',badge:'raro',price:120,desc:'Raro.',effects:'+50 Monete o debuff rimosso',energyBonus:0},
+  'gemme_bonus':{icon:'💎',name:'Gemme bonus',badge:'leggendario',price:200,desc:'Solo per i più determinati.',effects:'+3 Gemme immediate',energyBonus:0},
+};
+const VEF={
+  c1:{win:[{icon:'⭐',lbl:'XP',val:'+80',cls:'pos'},{icon:'🪙',lbl:'Monete',val:'+80',cls:'gold'},{icon:'💎',lbl:'Gemme',val:'+2',cls:'pos'},{icon:'🧠',lbl:'INT buff',val:'+5%',cls:'pos',sub:'temporaneo'}],lose:[{icon:'💀',lbl:'Mostro',val:'generato',cls:'neg'},{icon:'❤️',lbl:'HP',val:'-8',cls:'neg'}],monsters:[{icon:'📖',name:'Ombra dello Studio',tier:'comune'}]},
+  c2:{win:[{icon:'⭐',lbl:'XP',val:'+60',cls:'pos'},{icon:'🪙',lbl:'Monete',val:'+60',cls:'gold'},{icon:'💪',lbl:'POWER',val:'+8%',cls:'pos'},{icon:'🌑',lbl:'Ombra',val:'-30 forza',cls:'pos'}],lose:[{icon:'💀',lbl:'Ombra',val:'+20 forza',cls:'neg'},{icon:'❤️',lbl:'HP',val:'-5',cls:'neg'}],monsters:[{icon:'🌑',name:'Ombra Sedentarietà',tier:'comune'}]},
+  default:{win:[{icon:'⭐',lbl:'XP',val:'+50',cls:'pos'},{icon:'🪙',lbl:'Monete',val:'+50',cls:'gold'}],lose:[{icon:'💀',lbl:'Mostro',val:'generato',cls:'neg'},{icon:'❤️',lbl:'HP',val:'-6',cls:'neg'}],monsters:[{icon:'👤',name:'Ombra',tier:'comune'}]},
+};
+function tick(){const n=new Date();document.getElementById('clock').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+tick();setInterval(tick,30000);
+function switchTab(t){
+  ['piano','locanda','formulario','stregone','zaino'].forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('active',x===t);
+    document.getElementById('nav-'+x).classList.toggle('active',x===t);
+  });
+  if(t==='formulario')renderFormulario();
+  if(t==='stregone')renderEvocGrid();
+  if(t==='zaino')renderZaino();
+}
+function updHUD(){
+  document.getElementById('hudM').textContent=S.monete;
+  document.getElementById('hudG').textContent=S.gemme;
+  document.getElementById('hudH').textContent=S.hp;
+  document.getElementById('hudX').textContent='LV '+masterLevel();
+}
+function toast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+type;
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+// ── HABITS & MALEDIZIONI ──
+const PASSI_LEVELS = [21, 14, 7, 3, 0];
+const IMPATTO_MOD = {lieve:0.5, medio:1.0, forte:1.5, devastante:2.0};
+const CAT_EFFECTS = {
+  corpo:  ['Riduce difesa/attacco', 'Riduce HP regen', 'Aumenta danno ricevuto'],
+  mente:  ['Elimina buff post-card', 'Riduce critico', 'Potenzia mostri Mente'],
+  opera:  ['Riduce monete guadagnate', 'Riduce XP Opera'],
+  spirito:['Riduce drop chance', 'Riduce energia'],
+};
+const CAT_ICONS = {corpo:'⚔️', mente:'📚', opera:'💼', spirito:'🌿'};
+
+// Seed habits
+const habits = [
+  {
+    id:'h1', nome:'Fap', icon:'🌑',
+    categorie:['corpo','spirito','opera'],
+    impatto:'forte', frequenza:'quotidiana',
+    passiLivello:1, // index in PASSI_LEVELS (0=21, 1=14...)
+    progressoAttuale:8, // giorni resistiti nel livello corrente
+    cedimentiLivello:0, // cedimenti nel livello corrente
+    dichiaratoOggi:false,
+    congelata:false,
+  },
+  {
+    id:'h2', nome:'Doom scrolling', icon:'📱',
+    categorie:['mente','opera'],
+    impatto:'medio', frequenza:'quotidiana',
+    passiLivello:0, passiExtra:0,
+    progressoAttuale:3,
+    cedimentiLivello:0,
+    dichiaratoOggi:false,
+    congelata:false,
+  },
+  {
+    id:'h3', nome:'Dormire tardi', icon:'🌙',
+    categorie:['corpo','mente'],
+    impatto:'medio', frequenza:'spesso',
+    passiLivello:0, passiExtra:2,
+    progressoAttuale:0,
+    cedimentiLivello:1,
+    dichiaratoOggi:false,
+    congelata:false,
+  },
+];
+
+function passiNecessari(h){
+  const base = PASSI_LEVELS[h.passiLivello] || 21;
+  return base + (h.passiExtra || 0);
+}
+
+function passiSogliaCedimenti(h){
+  // Soglia cedimenti tollerati per livello
+  const soglie = [0, 1, 1, 1]; // per livelli 0=21,1=14,2=7,3=3
+  return soglie[h.passiLivello] || 0;
+}
+
+function dichiaraResistenza(id){
+  const h = habits.find(x=>x.id===id);
+  if(!h || h.dichiaratoOggi || h.congelata) return;
+  h.dichiaratoOggi = true;
+  h.progressoAttuale++;
+  const needed = passiNecessari(h);
+  if(h.progressoAttuale >= needed){
+    // Avanza al livello successivo
+    if(h.passiLivello < PASSI_LEVELS.length - 1){
+      h.passiLivello++;
+      h.progressoAttuale = 0;
+      h.cedimentiLivello = 0;
+      if(PASSI_LEVELS[h.passiLivello] === 0){
+        h.congelata = true;
+        toast('❄ '+h.nome+' — congelata!', 'win');
+      } else {
+        toast('⬆ '+h.nome+' · '+PASSI_LEVELS[h.passiLivello]+' passi rimasti', 'win');
+      }
+    }
+  } else {
+    toast('✓ Resistenza dichiarata · '+h.progressoAttuale+'/'+needed, 'win');
+  }
+  renderHabits();
+  closeHabitSheet();
+}
+
+function dichiaraCedimento(id, esagera=false){
+  const h = habits.find(x=>x.id===id);
+  if(!h) return;
+  h.cedimentiLivello++;
+  const soglia = passiSogliaCedimenti(h);
+  if(esagera) h.passiExtra = (h.passiExtra||0) + 1;
+  if(h.cedimentiLivello > soglia){
+    // Torna al livello precedente
+    if(h.passiLivello > 0){
+      h.passiLivello--;
+      h.congelata = false;
+    }
+    h.progressoAttuale = 0;
+    h.cedimentiLivello = 0;
+    toast('↓ '+h.nome+(esagera?' (esagerato)':'')+' · ora '+PASSI_LEVELS[h.passiLivello]+' passi', 'lose');
+  } else {
+    h.progressoAttuale = 0;
+    toast('↓ Cedimento ('+h.cedimentiLivello+'/'+(soglia+1)+')', 'lose');
+  }
+  renderHabits();
+  closeHabitSheet();
+}
+
+function getMaledEffect(h){
+  const mod = IMPATTO_MOD[h.impatto] || 1;
+  const effects = [];
+  h.categorie.forEach(cat=>{
+    CAT_EFFECTS[cat]?.forEach(e => effects.push(e));
+  });
+  return effects;
+}
+
+function getMaledColor(h){
+  if(h.congelata) return 'var(--blue)';
+  const idx = h.passiLivello;
+  if(idx===0) return '#c06060';
+  if(idx===1) return var_energy();
+  return 'var(--gold)';
+}
+
+function renderHabits(){
+  if(!document.getElementById('habitsList')) return;
+  let html = '';
+  if(!habits.length){
+    html = '<div class="empty">Nessuna abitudine dichiarata.<br>Usa + Nuova per aggiungerne una.</div>';
+  } else {
+    habits.forEach(h=>{
+      const needed = passiNecessari(h);
+      const pct = Math.round((h.progressoAttuale/needed)*100);
+      const col = getMaledColor(h);
+      const catsStr = h.categorie.map(c=>CAT_ICONS[c]+' '+c).join(' · ');
+      html += `<div class="habit-card ${h.congelata?'congelata':''}" onclick="openHabitSheet('${h.id}')">
+        <div class="habit-acc" style="background:${col}"></div>
+        <div class="habit-body">
+          <div class="habit-top">
+            <div class="habit-icon">${h.icon}</div>
+            <div class="habit-info">
+              <div class="habit-name">${h.nome}</div>
+              <div class="habit-cats">${catsStr}</div>
+            </div>
+            <div class="habit-status">
+              <span class="habit-badge ${h.congelata?'congelata':'attiva'}">${h.congelata?'❄ congelata':'attiva'}</span>
+            </div>
+          </div>
+          <div class="habit-prog-row">
+            <div class="habit-prog-lbl">${h.congelata?'Congelata':'Passi'}</div>
+            <div class="habit-prog-track">
+              <div class="habit-prog-fill" style="background:${col};width:${h.congelata?100:pct}%"></div>
+            </div>
+            <div class="habit-prog-val">${h.congelata?'❄':h.progressoAttuale+'/'+needed}</div>
+          </div>
+          <div style="font-size:9px;color:var(--text-dim);font-style:italic;margin-top:4px">
+            ${h.congelata?'Nessun effetto attivo':'Impatto: '+h.impatto+' · Livello '+PASSI_LEVELS[h.passiLivello]+' passi'}
+          </div>
+        </div></div>`;
+    });
+  }
+  document.getElementById('habitsList').innerHTML = html;
+  updHabitsMenuSub();
+}
+
+function updHabitsMenuSub(){
+  const el = document.getElementById('habitsMenuSub');
+  if(!el) return;
+  const attive = habits.filter(h=>!h.congelata).length;
+  const congelate = habits.filter(h=>h.congelata).length;
+  el.textContent = attive+' attive · '+congelate+' congelate';
+}
+
+function openHabitSheet(id){
+  const h = habits.find(x=>x.id===id);
+  if(!h) return;
+  const needed = passiNecessari(h);
+  const pct = Math.round((h.progressoAttuale/needed)*100);
+  const col = getMaledColor(h);
+  const effects = getMaledEffect(h);
+  const soglia = passiSogliaCedimenti(h);
+  const impattoDots = ['lieve','medio','forte','devastante'];
+  const impattoIdx = impattoDots.indexOf(h.impatto);
+
+  document.getElementById('habitSheetPan').innerHTML = `
+    <div class="sh-handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div style="font-size:32px">${h.icon}</div>
+      <div>
+        <div class="sh-title">${h.nome}</div>
+        <div style="font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px">${h.categorie.map(c=>CAT_ICONS[c]+' '+c).join(' · ')}</div>
+      </div>
+    </div>
+
+    <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px">Progressione</div>
+    <div class="habit-prog-row" style="margin-bottom:8px">
+      <div class="habit-prog-lbl">Livello</div>
+      <div class="habit-prog-track"><div class="habit-prog-fill" style="background:${col};width:${h.congelata?100:pct}%"></div></div>
+      <div class="habit-prog-val">${h.congelata?'❄':h.progressoAttuale+'/'+needed}</div>
+    </div>
+    <div style="font-size:10px;color:var(--text-dim);margin-bottom:4px">
+      Livello corrente: <span style="color:${col};font-family:'Cinzel',serif">${PASSI_LEVELS[h.passiLivello]} passi</span>
+      · Cedimenti tollerati: ${soglia}
+    </div>
+    <div style="font-size:10px;color:var(--text-dim);margin-bottom:12px">
+      Percorso: ${PASSI_LEVELS.map((p,i)=>`<span style="color:${i<=h.passiLivello?col:'var(--text-dim)'};font-family:'Cinzel',serif">${p}</span>`).join(' → ')}
+    </div>
+
+    <div class="sh-sec">Impatto: ${h.impatto}</div>
+    <div class="impatto-bar" style="margin-bottom:12px">
+      ${impattoDots.map((_,i)=>`<div class="impatto-dot ${i<=impattoIdx?'on':''}"></div>`).join('')}
+    </div>
+
+    <div class="sh-sec">Effetti attivi ${h.congelata?'(congelati)':''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px;opacity:${h.congelata?0.4:1}">
+      ${effects.map(e=>`<span class="effect-tag">${e}</span>`).join('')}
+    </div>
+
+    ${!h.congelata ? `
+    <div class="sh-sec">Dichiarazione di oggi</div>
+    <div style="font-size:11px;color:var(--text-dim);font-style:italic;margin-bottom:10px">
+      Il default è "hai ceduto". Dichiara solo se hai resistito.
+    </div>
+    <button class="habit-resist-btn" ${h.dichiaratoOggi?'disabled':''} onclick="dichiaraResistenza('${h.id}')">
+      ${h.dichiaratoOggi?'✓ Già dichiarato oggi':'✦ Ho resistito oggi'}
+    </button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button style="flex:1;padding:8px;background:transparent;border:1px solid var(--red-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#c06060;cursor:pointer" onclick="dichiaraCedimento('${h.id}',false)">Ceduto</button>
+      <button style="flex:1;padding:8px;background:transparent;border:1px solid #6b1a1a;border-radius:1px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#a04040;cursor:pointer" onclick="dichiaraCedimento('${h.id}',true)">Ceduto + Esagerato</button>
+    </div>` : `
+    <div style="text-align:center;padding:16px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--blue)">❄ Maledizione congelata · Nessun effetto attivo</div>`}
+  `;
+  document.getElementById('habitSheetOv').classList.add('active');
+}
+function closeHabitSheet(){ document.getElementById('habitSheetOv').classList.remove('active'); }
+
+// Add habit form
+let hSelectedCats = [];
+function toggleHCat(el){
+  const cat = el.dataset.cat;
+  el.classList.toggle('sel');
+  if(hSelectedCats.includes(cat)) hSelectedCats = hSelectedCats.filter(c=>c!==cat);
+  else hSelectedCats.push(cat);
+}
+function openAddHabit(){
+  hSelectedCats = [];
+  document.getElementById('hName').value = '';
+  document.querySelectorAll('.hcat-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('addHabitOv').classList.add('active');
+}
+function closeAddHabit(){ document.getElementById('addHabitOv').classList.remove('active'); }
+function saveHabit(){
+  const nome = document.getElementById('hName').value.trim();
+  if(!nome || !hSelectedCats.length){ toast('Nome e categoria richiesti','lose'); return; }
+  const icons = {corpo:'⚔️',mente:'📚',opera:'💼',spirito:'🌿'};
+  habits.push({
+    id:'h'+Date.now(), nome,
+    icon: icons[hSelectedCats[0]] || '🌑',
+    categorie: [...hSelectedCats],
+    impatto: document.getElementById('hImpatto').value,
+    frequenza: document.getElementById('hFrequenza').value,
+    passiLivello:0, passiExtra:0,
+    progressoAttuale:0, cedimentiLivello:0,
+    dichiaratoOggi:false, congelata:false,
+  });
+  closeAddHabit();
+  toast('Abitudine aggiunta','info');
+  renderHabits();
+}
+
+// ── CALENDARIO ──
+const CAL_TYPE_META = {
+  test:        {label:'Test',        icon:'🎯', color:'#c080e0', desc:'Data fissa · inderogabile · genera Boss'},
+  goal:        {label:'Goal',        icon:'🏆', color:'var(--green)', desc:'Stima · flessibile · genera Boss addomesticato'},
+  appointment: {label:'Appuntamento',icon:'📌', color:'var(--blue)', desc:'Evento standalone · genera Semi-boss'},
+};
+const PRIO_META = {
+  inderogabile: {label:'Inderogabile', color:'#c06060', dot:'🔴'},
+  importante:   {label:'Importante',   color:'var(--gold)', dot:'🟡'},
+  facoltativa:  {label:'Facoltativa',  color:'var(--green)', dot:'🟢'},
+};
+
+// Seed items
+const calItems = [
+  {id:'ci1', type:'test', name:'Esame di Economia', date:'2026-06-15', priorita:'inderogabile', cat:'mente', note:'Microeconomia · Appello estivo', done:false},
+  {id:'ci2', type:'goal', name:'Planche progressivo', date:'2026-08-01', priorita:'importante', cat:'corpo', note:'Stima personale', done:false},
+  {id:'ci3', type:'appointment', name:'Auto dal meccanico', date:'2026-05-28', priorita:'inderogabile', cat:'opera', note:'Tagliando annuale', done:false},
+  {id:'ci4', type:'appointment', name:'Riunione Urby', date:'2026-06-03', priorita:'importante', cat:'opera', note:'', done:false},
+  {id:'ci5', type:'test', name:'Esame Diritto Privato', date:'2026-07-10', priorita:'inderogabile', cat:'mente', note:'', done:false},
+];
+
+let calViewMode = 'month'; // 'month' | 'list'
+let calCurrentDate = new Date();
+let calSelectedDate = null;
+let calSelectedType = 'test';
+
+function toggleCalView(){
+  calViewMode = calViewMode === 'month' ? 'list' : 'month';
+  document.getElementById('calViewBtn').textContent = calViewMode === 'month' ? 'Lista' : 'Mese';
+  renderCalendario();
+}
+
+function renderCalendario(){
+  const el = document.getElementById('calContent');
+  if(!el) return;
+  if(calViewMode === 'month') renderCalMonth(el);
+  else renderCalList(el);
+  updCalMenuSub();
+}
+
+function renderCalMonth(el){
+  const y = calCurrentDate.getFullYear();
+  const m = calCurrentDate.getMonth();
+  const today = new Date();
+  const firstDay = new Date(y, m, 1);
+  const lastDay = new Date(y, m+1, 0);
+  const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  document.getElementById('calTitle').textContent = months[m]+' '+y;
+
+  // Build day grid
+  let startDow = firstDay.getDay(); // 0=Sun
+  startDow = startDow === 0 ? 6 : startDow - 1; // Mon=0
+
+  const dows = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+  let html = `<div class="cal-nav">
+    <button class="cal-nav-btn" onclick="calPrevMonth()">‹</button>
+    <div class="cal-month-lbl">${months[m]} ${y}</div>
+    <button class="cal-nav-btn" onclick="calNextMonth()">›</button>
+  </div>
+  <div class="cal-grid">
+    ${dows.map(d=>`<div class="cal-dow">${d}</div>`).join('')}`;
+
+  // Empty cells before first day
+  for(let i=0;i<startDow;i++){
+    html += `<div class="cal-day other-month"></div>`;
+  }
+
+  for(let d=1;d<=lastDay.getDate();d++){
+    const dateStr = y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const isToday = today.getFullYear()===y && today.getMonth()===m && today.getDate()===d;
+    const dayItems = calItems.filter(ci=>ci.date===dateStr);
+    const dots = dayItems.map(ci=>`<div class="cal-dot ${ci.type}" title="${ci.name}"></div>`).join('');
+    html += `<div class="cal-day ${isToday?'today':''}" onclick="calDayClick('${dateStr}')">
+      <div class="cal-day-num">${d}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:1px">${dots}</div>
+      <div class="cal-add-btn">+</div>
+    </div>`;
+  }
+  html += '</div>';
+
+  // Legend
+  html += `<div style="display:flex;gap:14px;padding:12px 16px;border-top:1px solid var(--border)">
+    ${Object.entries(CAL_TYPE_META).map(([k,v])=>`<div style="display:flex;align-items:center;gap:5px">
+      <div class="cal-dot ${k}"></div>
+      <span style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim)">${v.label}</span>
+    </div>`).join('')}
+  </div>`;
+
+  el.innerHTML = html;
+}
+
+function renderCalList(el){
+  document.getElementById('calTitle').textContent = 'Lista';
+  const sorted = [...calItems].filter(ci=>!ci.done).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let html = `<div style="padding:10px 14px 4px;display:flex;align-items:center;justify-content:space-between">
+    <div class="sec" style="flex:1;margin:0">Per scadenza</div>
+    <button onclick="openAddCal(null)" style="background:none;border:1px solid var(--purple);border-radius:1px;padding:4px 10px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#9b6fd0;cursor:pointer;margin-left:10px">+ Aggiungi</button>
+  </div>`;
+
+  if(!sorted.length){html+=`<div class="empty">Nessun oggetto in calendario.</div>`;}
+  sorted.forEach(ci=>{
+    const meta = CAL_TYPE_META[ci.type];
+    const prio = PRIO_META[ci.priorita];
+    const daysLeft = Math.ceil((new Date(ci.date)-new Date())/(1000*60*60*24));
+    const urgency = daysLeft<=3?100:daysLeft<=7?75:daysLeft<=14?50:daysLeft<=30?25:10;
+    const urgCol = daysLeft<=3?'#c06060':daysLeft<=7?'var(--energy)':daysLeft<=14?'var(--gold)':'var(--green)';
+    html += `<div class="cal-list-item" onclick="openCalDetail('${ci.id}')">
+      <div class="cal-list-acc ${ci.type}"></div>
+      <div class="cal-list-body">
+        <div class="cal-list-icon">${meta.icon}</div>
+        <div class="cal-list-info">
+          <div class="cal-list-name">${ci.name}</div>
+          <div class="cal-list-meta">
+            <span class="cal-list-date">📅 ${formatDate(ci.date)}</span>
+            <span class="cal-prio-badge ${ci.priorita}">${prio.dot} ${prio.label}</span>
+            <span style="font-family:'Cinzel',serif;font-size:8px;color:${urgCol}">${daysLeft>0?daysLeft+'gg':'scaduto'}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function formatDate(dateStr){
+  const d = new Date(dateStr+'T12:00:00');
+  const months=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+}
+
+function calPrevMonth(){
+  calCurrentDate = new Date(calCurrentDate.getFullYear(), calCurrentDate.getMonth()-1, 1);
+  renderCalendario();
+}
+function calNextMonth(){
+  calCurrentDate = new Date(calCurrentDate.getFullYear(), calCurrentDate.getMonth()+1, 1);
+  renderCalendario();
+}
+
+function calDayClick(dateStr){
+  const dayItems = calItems.filter(ci=>ci.date===dateStr);
+  if(dayItems.length === 0){
+    openAddCal(dateStr);
+  } else if(dayItems.length === 1){
+    openCalDetail(dayItems[0].id);
+  } else {
+    // Multiple items — show mini list, for now open first
+    openCalDetail(dayItems[0].id);
+  }
+}
+
+function openAddCal(dateStr){
+  calSelectedDate = dateStr;
+  calSelectedType = 'test';
+  document.getElementById('calName').value = '';
+  document.getElementById('calDate').value = dateStr || new Date().toISOString().split('T')[0];
+  document.getElementById('calNote').value = '';
+  document.querySelectorAll('.cal-type-btn').forEach(b=>b.classList.toggle('sel',b.dataset.type==='test'));
+  document.getElementById('addCalTitle').textContent = dateStr ? 'Aggiungi — '+formatDate(dateStr) : 'Nuovo oggetto';
+  document.getElementById('addCalSub').textContent = CAL_TYPE_META['test'].desc;
+  document.getElementById('addCalOv').classList.add('active');
+}
+function closeAddCal(){ document.getElementById('addCalOv').classList.remove('active'); }
+
+function selectCalType(el){
+  calSelectedType = el.dataset.type;
+  document.querySelectorAll('.cal-type-btn').forEach(b=>b.classList.toggle('sel',b===el));
+  document.getElementById('addCalSub').textContent = CAL_TYPE_META[calSelectedType].desc;
+}
+
+function saveCalItem(){
+  const name = document.getElementById('calName').value.trim();
+  const date = document.getElementById('calDate').value;
+  if(!name || !date){ toast('Nome e data richiesti','lose'); return; }
+  calItems.push({
+    id:'ci'+Date.now(), type:calSelectedType, name,
+    date, priorita:document.getElementById('calPriorita').value,
+    cat:document.getElementById('calCat').value,
+    note:document.getElementById('calNote').value.trim(),
+    done:false,
+  });
+  closeAddCal();
+  toast(CAL_TYPE_META[calSelectedType].icon+' '+name+' aggiunto','info');
+  renderCalendario();
+}
+
+function openCalDetail(id){
+  const ci = calItems.find(x=>x.id===id); if(!ci) return;
+  const meta = CAL_TYPE_META[ci.type];
+  const prio = PRIO_META[ci.priorita];
+  const daysLeft = Math.ceil((new Date(ci.date)-new Date())/(1000*60*60*24));
+  const urgency = Math.max(0,Math.min(100,daysLeft<=0?100:daysLeft<=3?90:daysLeft<=7?70:daysLeft<=14?45:daysLeft<=30?20:10));
+  const urgCol = daysLeft<=3?'#c06060':daysLeft<=7?'var(--energy)':daysLeft<=14?'var(--gold)':'var(--green)';
+  const CAT_ICONS2={corpo:'⚔️',mente:'📚',opera:'💼',spirito:'🌿'};
+
+  document.getElementById('calDetailPan').innerHTML = `
+    <div class="sh-handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div style="font-size:32px">${meta.icon}</div>
+      <div style="flex:1">
+        <div class="sh-title">${ci.name}</div>
+        <div style="font-size:10px;color:${meta.color};font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-top:3px">${meta.label}</div>
+      </div>
+      <span class="cal-prio-badge ${ci.priorita}">${prio.dot} ${prio.label}</span>
+    </div>
+
+    <div class="sh-sec">Dettagli</div>
+    <div class="urgency-bar">
+      <span class="urgency-lbl">Data</span>
+      <span style="font-family:'Cinzel',serif;font-size:11px;color:var(--text)">${formatDate(ci.date)}</span>
+    </div>
+    <div class="urgency-bar">
+      <span class="urgency-lbl">Urgenza</span>
+      <div class="urgency-track"><div class="urgency-fill" style="width:${urgency}%;background:${urgCol}"></div></div>
+      <span style="font-family:'Cinzel',serif;font-size:10px;color:${urgCol};min-width:36px;text-align:right">${daysLeft>0?daysLeft+'gg':'scaduto'}</span>
+    </div>
+    <div class="urgency-bar">
+      <span class="urgency-lbl">Categoria</span>
+      <span style="font-size:12px">${CAT_ICONS2[ci.cat]||''} ${ci.cat}</span>
+    </div>
+    ${ci.note?`<div class="urgency-bar"><span class="urgency-lbl">Note</span><span style="font-size:11px;color:var(--text-dim);font-style:italic">${ci.note}</span></div>`:''}
+
+    <div class="sh-sec">In-game</div>
+    <div style="font-size:11px;color:var(--text-dim);font-style:italic;line-height:1.6;margin-bottom:14px">${meta.desc}</div>
+
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button style="flex:1;padding:9px;background:transparent;border:1px solid var(--green-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--green);cursor:pointer" onclick="markCalDone('${ci.id}')">✓ Completato</button>
+      <button style="flex:1;padding:9px;background:transparent;border:1px solid var(--red-dim);border-radius:1px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#c06060;cursor:pointer" onclick="removeCalItem('${ci.id}')">✕ Rimuovi</button>
+    </div>`;
+  document.getElementById('calDetailOv').classList.add('active');
+}
+function closeCalDetail(){ document.getElementById('calDetailOv').classList.remove('active'); }
+function markCalDone(id){
+  const ci=calItems.find(x=>x.id===id); if(!ci)return;
+  ci.done=true; closeCalDetail(); toast(CAL_TYPE_META[ci.type].icon+' Completato!','win'); renderCalendario();
+}
+function removeCalItem(id){
+  const idx=calItems.findIndex(x=>x.id===id); if(idx>-1)calItems.splice(idx,1);
+  closeCalDetail(); renderCalendario();
+}
+function updCalMenuSub(){
+  const el=document.getElementById('calMenuSub'); if(!el)return;
+  const t=calItems.filter(c=>c.type==='test'&&!c.done).length;
+  const g=calItems.filter(c=>c.type==='goal'&&!c.done).length;
+  const a=calItems.filter(c=>c.type==='appointment'&&!c.done).length;
+  el.textContent=t+' test · '+g+' goal · '+a+' appuntamenti';
+}
+
+function openLevels(){
+  const cb=combatBonuses();
+  const cats=[
+    {key:'corpo',icon:'⚔️',label:'Corpo'},
+    {key:'mente',icon:'📚',label:'Mente'},
+    {key:'opera',icon:'💼',label:'Opera'},
+    {key:'spirito',icon:'🌿',label:'Spirito'},
+  ];
+  document.getElementById('levContent').innerHTML=`
+    <div class="stat-row" style="border-bottom:2px solid var(--gold-dim);margin-bottom:10px;padding-bottom:10px">
+      <span class="stat-lbl" style="color:var(--gold)">MASTER</span>
+      <div class="stat-track"><div class="stat-fill" style="background:var(--gold);width:${(masterLevel()%1||0.5)*100}%"></div></div>
+      <span class="stat-val" style="color:var(--gold)">LV ${masterLevel()}</span>
+    </div>
+    ${cats.map(c=>{
+      const lv=S.livelli[c.key];
+      const xpCurr=S.xp[c.key]||0;
+      const xpNeed=xpPerLevel(lv);
+      const pct=Math.round((xpCurr/xpNeed)*100);
+      return `<div class="stat-row">
+        <span class="stat-lbl">${c.icon} ${c.label}</span>
+        <div class="stat-track"><div class="stat-fill" style="background:var(--blue);width:${pct}%"></div></div>
+        <span class="stat-val" style="color:var(--blue)">LV ${lv}</span>
+      </div>
+      <div style="font-size:9px;color:var(--text-dim);font-style:italic;padding:2px 0 8px;text-align:right">${xpCurr}/${xpNeed} XP</div>`;
+    }).join('')}
+    <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin:12px 0 6px">Bonus in scontro</div>
+    <div class="stat-row"><span class="stat-lbl">Danno inflitto</span><span class="stat-val" style="color:var(--green)">+${Math.round((cb.damageDealt-1)*100)}%</span></div>
+    <div class="stat-row"><span class="stat-lbl">Danno ridotto</span><span class="stat-val" style="color:var(--green)">-${Math.round(cb.damageReduce*100)}%</span></div>
+    <div class="stat-row"><span class="stat-lbl">Critico</span><span class="stat-val" style="color:var(--gold)">${Math.round(cb.critChance*100)}%</span></div>
+    <div class="stat-row"><span class="stat-lbl">Bonus monete</span><span class="stat-val" style="color:var(--gold)">+${Math.round((cb.moneteBonus-1)*100)}%</span></div>
+    <div class="stat-row"><span class="stat-lbl">Bonus drop</span><span class="stat-val" style="color:var(--blue)">+${Math.round(cb.dropBonus*100)}%</span></div>
+    ${cb.curseList.length>0?`
+    <div style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#c06060;margin:14px 0 6px">Debuff Maledizioni attive</div>
+    ${cb.curseList.map(cl=>`<div class="stat-row">
+      <span class="stat-lbl" style="color:#c06060;width:80px">${cl.name}</span>
+      <span style="font-size:10px;color:var(--text-dim);font-style:italic;flex:1">${cl.effect}</span>
+      <span style="font-family:'Cinzel',serif;font-size:10px;color:#c06060">${Math.round(cl.intensity*100)}%</span>
+    </div>`).join('')}`:''}
+  `;
+  document.getElementById('levOv').classList.add('active');
+}
+function closeLevels(){document.getElementById('levOv').classList.remove('active');}
+
+let currentInner='varchi';
+function switchInner(t){
+  currentInner=t;
+  ['varchi','scontri','boss'].forEach(x=>document.getElementById('itab-'+x).classList.toggle('active',x===t));
+  if(t==='varchi')renderVarchi();
+  else if(t==='scontri')renderScontri();
+  else renderBoss();
+}
+function renderVarchi(){
+  const active=challenges.filter(c=>!c.done).sort((a,b)=>b.late-a.late);
+  const done=challenges.filter(c=>c.done);
+  let h='<div class="sec">Varchi aperti</div>';
+  if(active.length){active.forEach(c=>{
+    const acc=c.late?'late':c.tipo==='named'?'named':'regular';
+    h+=`<div class="ch ${c.tipo==='named'?'named':''} ${c.late?'late':''}" onclick="openVarco('${c.id}')">
+      <div class="ch-acc ${acc}"></div>
+      <div class="ch-body"><div class="ch-icon">${c.icon}</div>
+      <div class="ch-info"><div class="ch-name">${c.name}</div>
+      <div class="ch-meta"><span class="ch-tag ${c.tipo}">${c.tipo}</span>
+      ${c.late?'<span class="ch-tag urgente">scaduto</span>':''}
+      <span class="ch-dl">⏱ ${c.deadline}</span></div></div></div></div>`;
+  });} else h+='<div class="empty">Tutti i varchi superati.</div>';
+  h+=`<div class="add-form" id="addForm">
+    <div><div class="form-lbl">Nome</div><input class="form-inp" id="addName" placeholder="es. Chiamare il commercialista..."/></div>
+    <div class="form-row">
+      <div style="flex:1"><div class="form-lbl">Tipo</div><select class="form-sel" id="addTipo"><option value="regular">Regolare</option><option value="named">Named</option></select></div>
+      <div style="flex:1"><div class="form-lbl">Deadline</div><select class="form-sel" id="addDl"><option>oggi</option><option>domani</option><option>settimana</option></select></div>
+    </div>
+    <div class="form-btns"><button class="form-btn no" onclick="closeAdd()">Annulla</button><button class="form-btn ok" onclick="addEnc()">+ Aggiungi</button></div>
+  </div>
+  <div class="add-btn" id="addBtn" onclick="openAdd()">✦ Dichiara Encounter</div>`;
+  if(done.length){
+    h+='<div class="sec" style="margin-top:4px">Varchi superati</div>';
+    done.forEach(c=>{h+=`<div class="ch done"><div class="ch-acc done"></div>
+      <div class="ch-body"><div class="ch-icon">${c.icon}</div>
+      <div class="ch-info"><div class="ch-name">${c.name}</div></div>
+      <div style="font-size:18px;color:var(--green)">✓</div></div></div>`;});
+  }
+  document.getElementById('pianoList').innerHTML=h;
+}
+let scontriExpanded = {vinti:false, persi:false};
+
+function renderScontri(){
+  const vinti  = mostri.filter(m=>m.stato==='vittoria');
+  const persi  = mostri.filter(m=>m.stato==='sconfitta');
+  const pending= mostri.filter(m=>m.stato==='pending');
+
+  // Calcola totali
+  const totMonete  = vinti.reduce((s,m)=>s+(m.moneteGuadagnate||0),0);
+  const totGemme   = vinti.filter(m=>m.gemOttenuta).length * 5;
+  const totPozioni = vinti.filter(m=>m.dropOttenuto).length;
+  const totHpPerso = persi.reduce((s,m)=>s+(m.hpPerso||0),0);
+
+  let h = '';
+
+  // Sezione vinti
+  const vintiLabel = `✓ ${vinti.length} Scontri vinti`;
+  const vintiSub   = `+${totMonete} Monete${totGemme?' · +'+totGemme+' 💎':''}${totPozioni?' · '+totPozioni+' 💊':''}`;
+  h += `<div class="scontri-summary win" onclick="toggleScontriGroup('vinti')">
+    <div class="ss-left">
+      <div class="ss-title">${vintiLabel}</div>
+      <div class="ss-sub">${vintiSub}</div>
+    </div>
+    <div class="ss-arrow ${scontriExpanded.vinti?'open':''}">›</div>
+  </div>`;
+  if(scontriExpanded.vinti && vinti.length){
+    h += `<div class="ss-list">`;
+    vinti.forEach(m=>{
+      h += `<div class="ss-row">
+        <div class="ss-row-icon">${m.icon}</div>
+        <div class="ss-row-info">
+          <div class="ss-row-name">${m.name}</div>
+          <div class="ss-row-meta">${m.rarità} · ${m.cat}${m.moneteGuadagnate?` · +${m.moneteGuadagnate}🪙`:''}${m.gemOttenuta?' · +5💎':''}${m.dropOttenuto?' · 💊':''}</div>
+        </div>
+        <div class="ss-row-badge win">✓</div>
+      </div>`;
+    });
+    h += `</div>`;
+  } else if(scontriExpanded.vinti){
+    h += `<div class="empty" style="padding:16px">Nessuno scontro vinto oggi.</div>`;
+  }
+
+  // Sezione persi
+  const persiLabel = `✗ ${persi.length} Scontri persi`;
+  const persiSub   = totHpPerso > 0 ? `-${totHpPerso} HP totali` : 'Nessuna penalità';
+  h += `<div class="scontri-summary lose" onclick="toggleScontriGroup('persi')" style="margin-top:8px">
+    <div class="ss-left">
+      <div class="ss-title">${persiLabel}</div>
+      <div class="ss-sub">${persiSub}</div>
+    </div>
+    <div class="ss-arrow ${scontriExpanded.persi?'open':''}">›</div>
+  </div>`;
+  if(scontriExpanded.persi && persi.length){
+    h += `<div class="ss-list">`;
+    persi.forEach(m=>{
+      h += `<div class="ss-row">
+        <div class="ss-row-icon">${m.icon}</div>
+        <div class="ss-row-info">
+          <div class="ss-row-name">${m.name}</div>
+          <div class="ss-row-meta">${m.rarità} · ${m.cat}${m.hpPerso?` · -${m.hpPerso} HP`:''}</div>
+        </div>
+        <div class="ss-row-badge lose">✗</div>
+      </div>`;
+    });
+    h += `</div>`;
+  } else if(scontriExpanded.persi){
+    h += `<div class="empty" style="padding:16px">Nessuno scontro perso oggi.</div>`;
+  }
+
+  // Pending (in arrivo)
+  if(pending.length){
+    h += `<div style="margin-top:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--gold-dim);border-radius:2px">
+      <div style="font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">⏳ ${pending.length} in arrivo</div>
+      <div style="font-size:10px;color:var(--text-dim);font-style:italic;margin-top:4px">Gli scontri appariranno durante il piano.</div>
+    </div>`;
+  }
+
+  document.getElementById('pianoList').innerHTML = h;
+
+  // Aggiorna badge
+  const b = document.getElementById('ibadge-scontri');
+  if(b){ b.textContent=pending.length; b.style.display=pending.length?'':'none'; }
+}
+
+function toggleScontriGroup(group){
+  scontriExpanded[group] = !scontriExpanded[group];
+  renderScontri();
+}
+function renderBoss(){
+  let h='';
+  bosses.forEach(b=>{
+    const pct=Math.round((b.stepsDone/b.stepsTotal)*100);
+    const isReady=b.stepsDone>=b.stepsTotal&&!b.esito;
+    const bt=isReady?'ready-t':b.tipo+'-t';
+    const btxt=isReady?'⚠ Pronto':b.tipo==='boss'?'Boss':'Goal';
+    h+=`<div class="boss-card ${b.tipo} ${isReady?'ready':''}" onclick="openBoss('${b.id}')">
+      <div class="boss-acc"></div>
+      <div class="boss-body">
+        <div class="boss-top">
+          <div class="boss-icon">${b.icon}</div>
+          <div class="boss-info"><div class="boss-name ${isReady?'ready':''}">${b.name}</div><div class="boss-sub">${b.sub}</div></div>
+          <div class="boss-badge ${bt}">${btxt}</div>
+        </div>
+        <div class="boss-prog-row"><div class="boss-prog-lbl">Avanzamento</div><div class="boss-prog-val">${b.stepsDone}/${b.stepsTotal}</div></div>
+        <div class="boss-track"><div class="boss-fill ${bt}" style="width:${pct}%"></div></div>
+        <div class="boss-steps">${Array.from({length:b.stepsTotal},(_,i)=>`<div class="bstep ${i<b.stepsDone?'done-'+b.tipo:''}"></div>`).join('')}</div>
+        ${b.linkedCard?`<div class="boss-linked">Legato a: ${b.linkedLabel}</div>`:''}
+        ${isReady?`<button class="boss-ready-btn">⚔ Dichiara risultato</button>`:''}
+        ${b.esito?`<div class="mo-outcome vittoria" style="margin-top:8px">Completato · ${b.esito}</div>`:''}
+      </div></div>`;
+  });
+  document.getElementById('pianoList').innerHTML=h;
+}
+function openAdd(){document.getElementById('addForm').classList.add('open');document.getElementById('addBtn').style.display='none'}
+function closeAdd(){document.getElementById('addForm').classList.remove('open');document.getElementById('addBtn').style.display=''}
+function addEnc(){
+  const name=document.getElementById('addName').value.trim();if(!name)return;
+  challenges.push({id:'c'+Date.now(),icon:'⚡',name,tipo:document.getElementById('addTipo').value,deadline:document.getElementById('addDl').value,done:false,late:false,bossLink:null});
+  closeAdd();toast('Encounter aggiunto','info');renderPiano();
+}
+let curV=null;
+function openVarco(id){
+  curV=id;const c=challenges.find(x=>x.id===id);const ef=VEF[id]||VEF.default;
+  document.getElementById('vIcon').textContent=c.icon;
+  document.getElementById('vName').textContent=c.name;
+  document.getElementById('vSub').textContent=c.tipo+' · '+c.deadline;
+  const efRow=e=>`<div class="ef-row"><div class="ef-icon">${e.icon}</div><div class="ef-info"><div class="ef-lbl">${e.lbl}</div>${e.sub?`<div class="ef-sub">${e.sub}</div>`:''}</div><div class="ef-val ${e.cls}">${e.val}</div></div>`;
+  document.getElementById('vWin').innerHTML=ef.win.map(efRow).join('');
+  document.getElementById('vLose').innerHTML=ef.lose.map(efRow).join('');
+  document.getElementById('vMostri').innerHTML=ef.monsters.map(m=>`<div class="ef-row"><div class="ef-icon">${m.icon}</div><div class="ef-info"><div class="ef-lbl">${m.name}</div></div><div class="ef-val neg">${m.tier}</div></div>`).join('');
+  const btn=document.getElementById('vBtn');
+  btn.disabled=c.done||c.late;
+  btn.textContent=c.done?'✓ Già completato':c.late?'✕ Varco chiuso':'Segna come completato';
+  document.getElementById('varcoOv').classList.add('active');
+}
+function closeVarco(){document.getElementById('varcoOv').classList.remove('active')}
+function completeVarco(){
+  const c=challenges.find(x=>x.id===curV);if(!c||c.done||c.late)return;
+  c.done=true;S.monete+=60;S.xp+=80;
+  if(c.bossLink){const b=bosses.find(x=>x.id===c.bossLink);if(b&&b.stepsDone<b.stepsTotal){b.stepsDone++;toast('Boss avanzato: '+b.stepsDone+'/'+b.stepsTotal,'info');}}
+  if(c.id==='c2'){const m=mostri.find(x=>x.id==='m1');if(m&&m.stato==='pending')m.forza=Math.max(0,m.forza-30);}
+  // Assegna XP in base alla categoria della card
+  const catMap={'📚':'mente','🥊':'corpo','💼':'opera','📖':'mente','📧':'opera','⚡':'opera'};
+  const cardCat=catMap[c.icon]||'opera';
+  const xpAmt=c.tipo==='named'?30:20;
+  gainXP(cardCat, xpAmt);
+  const moneteVarco=c.tipo==='named'?60:40;
+  S.monete+=moneteVarco;
+  updHUD();closeVarco();toast('Varco superato! +'+moneteVarco+' Monete','win');renderVarchi();if(currentInner==='scontri')renderScontri();
+}
+function resolveMo(id,esito){
+  const m=mostri.find(x=>x.id===id);if(!m)return;m.stato=esito;
+  if(esito==='vittoria'){
+    m.moneteGuadagnate=50;S.monete+=50;
+    m.dropOttenuto=false;m.gemOttenuta=false;
+    updHUD();toast('+50 Monete','win');
+  } else {
+    m.hpPerso=15;S.hp=Math.max(0,S.hp-15);
+    updHUD();toast('-15 HP','lose');
+  }
+  if(currentInner==='scontri')renderScontri();
+}
+let curB=null;
+function openBoss(id){
+  curB=id;const b=bosses.find(x=>x.id===id);
+  document.getElementById('bIcon').textContent=b.icon;
+  document.getElementById('bName').textContent=b.name;
+  document.getElementById('bSub').textContent=b.sub;
+  const isReady=b.stepsDone>=b.stepsTotal&&!b.esito;
+  document.getElementById('bReady').style.display=isReady?'block':'none';
+  document.getElementById('bProg').style.display=isReady?'none':'block';
+  if(isReady){
+    document.getElementById('bEsiti').innerHTML=b.esitiDef.map(e=>`<button class="esito-btn ${e.key}" onclick="declareEsito('${id}','${e.key}','${e.label}')"><div style="font-size:13px;margin-bottom:4px">${e.label}</div><div style="font-size:9px;color:var(--text-dim);font-style:italic">${e.desc}</div></button>`).join('');
+  } else {
+    const pct=Math.round((b.stepsDone/b.stepsTotal)*100);
+    document.getElementById('bProgDetail').innerHTML=`<div class="bar-row"><div class="bar-lbl">Step</div><div class="bar-track" style="height:6px"><div class="bar-fill ${b.tipo==='boss'?'forte':'debole'}" style="width:${pct}%"></div></div><div class="bar-val">${b.stepsDone}/${b.stepsTotal}</div></div><div style="font-size:10px;color:var(--text-dim);font-style:italic;margin-top:8px">${b.linkedCard?'Avanza completando: '+b.linkedLabel:'Avanza manualmente'}</div>`;
+  }
+  document.getElementById('bossOv').classList.add('active');
+}
+function closeBoss(){document.getElementById('bossOv').classList.remove('active')}
+function declareEsito(bossId,key,label){
+  const b=bosses.find(x=>x.id===bossId);if(!b)return;
+  b.esito=label;
+  if(key==='s'){S.gemme+=200;toast('Vittoria totale! +200 Gemme','win');}
+  else if(key==='a'){S.gemme+=120;toast('Vittoria! +120 Gemme','win');}
+  else if(key==='b'){S.gemme+=60;toast('Vittoria parziale. +60 Gemme','info');}
+  else{S.hp=Math.max(0,S.hp-30);toast('Sconfitta. -30 HP','lose');}
+  updHUD();closeBoss();renderBoss();
+}
+function renderLocanda(){
+  document.getElementById('locBody').innerHTML=locF.map(f=>`<div class="hud-row">
+    <div class="row-icon">${f.icon}</div>
+    <div class="row-info"><div class="row-name">${f.label}</div><div class="row-sub">${f.sub()}</div></div>
+    <div class="ctrl-row"><div class="ctrl-btn" onclick="adjL('${f.key}',-1)">-</div><div class="ctrl-val" id="lv-${f.key}">${f.val}</div><div class="ctrl-btn" onclick="adjL('${f.key}',1)">+</div></div></div>`).join('');
+  updEBar();
+}
+function adjL(k,d){
+  const f=locF.find(x=>x.key===k);if(!f)return;
+  f.val=Math.max(0,Math.min(f.max,f.val+d));
+  document.getElementById('lv-'+k).textContent=f.val;
+  document.getElementById('lv-'+k).closest('.hud-row').querySelector('.row-sub').innerHTML=f.sub();
+  updEBar();
+}
+function updEBar(){
+  const e=calcE();S.energia=e;
+  document.getElementById('locEBar').style.width=e+'%';
+  document.getElementById('locEPct').textContent=e+'%';
+  document.getElementById('locELbl').textContent=e>=70?'Alta - attacchi potenziati':e>=40?'Media':'Bassa - penalita';
+}
+function saveLocanda(){S.energia=calcE();updHUD();toast('Locanda salvata · Energia '+S.energia+'%','info');}
+function openHp(){
+  document.getElementById('hpFill').style.width=S.hp+'%';document.getElementById('hpVal').textContent=S.hp;
+  document.getElementById('eFill').style.width=S.energia+'%';document.getElementById('eVal').textContent=S.energia+'%';
+  const s=locF.find(f=>f.key==='sonno').val,a=locF.find(f=>f.key==='acqua').val;
+  const v=locF.find(f=>f.key==='verdura').val,fr=locF.find(f=>f.key==='frutta').val;
+  const j=locF.find(f=>f.key==='junk').val,sn=locF.find(f=>f.key==='snooze').val;
+  document.getElementById('eBreakdown').innerHTML=[
+    {lbl:'Sonno',val:s>=7?'+35':s>=6?'+20':'+'+Math.round((s/6)*10),cls:s>=7?'pos':s<6?'neg':''},
+    {lbl:'Acqua',val:'+'+Math.min(a,10)*2,cls:a>=10?'pos':''},
+    {lbl:'Verdura',val:'+'+Math.min(v,3)*5,cls:v>=3?'pos':''},
+    {lbl:'Frutta',val:'+'+Math.min(fr,2)*4,cls:fr>=2?'pos':''},
+    {lbl:'Junk',val:j?'-'+(j*5):'0',cls:j?'neg':''},
+    {lbl:'Snooze',val:sn?'-'+(sn*4):'0',cls:sn?'neg':''},
+  ].map(r=>`<div class="stat-row"><span class="stat-lbl">${r.lbl}</span><span class="stat-val" style="color:${r.cls==='pos'?'var(--green)':r.cls==='neg'?'#c06060':'var(--text-dim)'}">${r.val}</span></div>`).join('');
+  document.getElementById('hpOv').classList.add('active');
+}
+function closeHp(){document.getElementById('hpOv').classList.remove('active')}
+function renderFormulario(){
+  const now=Date.now();
+  S.formulaBuffs=S.formulaBuffs.filter(b=>b.expiresAt>now);
+  let h='';
+  if(S.formulaBuffs.length){
+    h+='<div class="sec">Buff attivi</div>';
+    S.formulaBuffs.forEach(b=>{
+      const rem=Math.max(0,b.expiresAt-now),tot=b.durataH*3600000,pct=Math.round((rem/tot)*100),hR=Math.round(rem/3600000);
+      h+=`<div class="buff-card"><div class="buff-name">${b.icon} ${b.name}</div><div class="buff-dur">${b.effStr} · ${hR}h rimanenti</div><div class="buff-bar"><div class="buff-bar-fill" style="width:${pct}%"></div></div></div>`;
+    });
+  }
+  h+='<div class="sec">Formule disponibili</div>';
+  formule.forEach(f=>{
+    const used=S.formulaBuffs.filter(b=>b.foId===f.id).length;
+    const decay=Math.max(0.3,1-(used*0.25));
+    const stato=used>=f.maxUses?'esaurita':used>0?'attivo':'disponibile';
+    const effStr=stato==='esaurita'?'Rendimento esaurito':used>0?'x'+Math.round(decay*100)+'% efficacia':f.effect;
+    h+=`<div class="formula-card">
+      <div class="fo-head" onclick="togFo('fb-${f.id}')">
+        <div class="fo-icon">${f.icon}</div>
+        <div class="fo-info"><div class="fo-name">${f.name}</div><div class="fo-dur">Dura ${f.durataH}h · ${effStr}</div></div>
+        <span class="fo-badge ${stato}">${stato}</span>
+      </div>
+      <div class="fo-dur-bar"><div class="fo-dur-fill" style="width:${used>0?100:0}%"></div></div>
+      <div class="fo-body" id="fb-${f.id}">
+        <div class="fo-effect">${f.desc}</div>
+        <div class="fo-uses">${used} / ${f.maxUses} usi oggi</div>
+        <button class="fo-btn" ${stato==='esaurita'?'disabled':''} onclick="useFormula('${f.id}')">${stato==='esaurita'?'Esaurita':'✦ Esegui formula'}</button>
+      </div></div>`;
+  });
+  document.getElementById('formularioList').innerHTML=h;
+}
+function togFo(id){const el=document.getElementById(id);if(el)el.classList.toggle('open');}
+function useFormula(id){
+  const f=formule.find(x=>x.id===id);if(!f)return;
+  const used=S.formulaBuffs.filter(b=>b.foId===id).length;
+  const decay=Math.max(0.3,1-(used*0.25));
+  if(f.baseEff.hp)S.hp=Math.min(100,S.hp+Math.round(f.baseEff.hp*decay));
+  if(f.baseEff.xp)S.xp+=Math.round(f.baseEff.xp*decay);
+  const energyGain=f.baseEff.energia?Math.round(f.baseEff.energia*decay):0;
+  if(energyGain>0)S.energia=Math.min(100,S.energia+energyGain);
+  S.formulaBuffs.push({foId:id,icon:f.icon,name:f.name,effStr:f.effect,durataH:f.durataH,expiresAt:Date.now()+f.durataH*3600000,stat:'energia',amount:energyGain});
+  updHUD();toast(f.icon+' '+f.name+' · x'+Math.round(decay*100)+'%','magic');renderFormulario();
+}
+let selEvoc=null;
+function renderEvocGrid(){
+  selEvoc=null;
+  const btn=document.getElementById('evocBtn');btn.disabled=true;btn.classList.remove('ready');
+  document.getElementById('evocGrid').innerHTML=evocazioni.map(e=>{
+    const used=S.evocUsed[e.id]||0,ko=used>=e.limite;
+    return `<div class="evoc-card ${ko?'used':''}" onclick="${ko?'':'selEvocFn(\''+e.id+'\')'}">
+      <div class="evoc-icon">${e.icon}</div>
+      <div class="evoc-name">${e.name}</div>
+      <div class="evoc-lim ${ko?'ko':'ok'}">${used}/${e.limite}</div></div>`;
+  }).join('');
+}
+function selEvocFn(id){
+  const ev=evocazioni.find(e=>e.id===id);
+  if(!ev||(S.evocUsed[id]||0)>=ev.limite)return;
+  selEvoc=id;
+  document.querySelectorAll('.evoc-card').forEach((c,i)=>{c.classList.toggle('sel',evocazioni[i]?.id===id);});
+  const btn=document.getElementById('evocBtn');btn.disabled=false;btn.classList.add('ready');
+}
+function confirmEvoc(){
+  if(!selEvoc)return;
+  const ev=evocazioni.find(e=>e.id===selEvoc);
+  S.evocUsed[ev.id]=(S.evocUsed[ev.id]||0)+1;
+  switchTab('piano');
+  setTimeout(()=>openStregone(ev),400);
+}
+function openStregone(ev){
+  document.getElementById('stEvocLbl').textContent='evocato con: '+ev.icon+' '+ev.name;
+  document.getElementById('stMonete').textContent=S.monete+' 🪙';
+  document.getElementById('stInv').innerHTML=ev.catalog.map((k,i)=>{
+    const item=CAT[k];if(!item)return'';
+    return `<div class="st-item" id="sti-${i}" onclick="togSt(${i})">
+      <div class="st-item-top"><div class="st-ico">${item.icon}</div>
+      <div class="st-info"><div class="st-name">${item.name}<span class="st-badge ${item.badge}">${item.badge}</span></div><div class="st-desc">${item.desc}</div></div>
+      <div class="st-price">${item.price}🪙</div></div>
+      <div class="st-body" id="stb-${i}">
+        <div class="st-effects">${item.effects}</div>
+        <button class="st-buy" ${S.monete>=item.price?'':'disabled'} onclick="buyIt(event,${item.price},${i},'${k}')">${S.monete>=item.price?'Acquista':'Monete insufficienti'}</button>
+      </div></div>`;
+  }).join('');
+  document.getElementById('stOv').classList.add('active');
+}
+function togSt(i){
+  const p=document.getElementById('stb-'+i),it=document.getElementById('sti-'+i);
+  const was=p.classList.contains('open');
+  document.querySelectorAll('.st-body').forEach(x=>x.classList.remove('open'));
+  document.querySelectorAll('.st-item').forEach(x=>x.classList.remove('exp'));
+  if(!was){p.classList.add('open');it.classList.add('exp');}
+}
+function buyIt(e,price,idx,key){
+  e.stopPropagation();if(S.monete<price)return;
+  S.monete-=price;
+  const item=CAT[key];
+  if(item&&item.energyBonus>0){S.energia=Math.min(100,S.energia+item.energyBonus);toast(item.icon+' +'+item.energyBonus+' Energia','info');}
+  else if(key==='gemme_bonus'){S.gemme+=3;toast('+3 Gemme','win');}
+  else if(key==='oggetto_comune'){S.monete+=30;toast('+30 Monete bonus','info');}
+  updHUD();document.getElementById('stMonete').textContent=S.monete+' 🪙';
+  const el=document.getElementById('sti-'+idx);if(el){el.style.opacity='0.3';el.style.pointerEvents='none';}
+  toast('Acquistato -'+price+' Monete','info');
+}
+function closeSt(){document.getElementById('stOv').classList.remove('active')}
+function triggerScontro(m){
+  const isN=m.tipo==='named';
+  document.getElementById('scPhase').textContent='Scontro in arrivo';
+  document.getElementById('scIcon').textContent=m.icon;document.getElementById('scIcon').classList.remove('shake');
+  document.getElementById('scName').textContent=m.name;document.getElementById('scName').className='sc-name'+(isN?' named':'');
+  document.getElementById('scDesc').textContent=m.desc;document.getElementById('scPanel').className='sc-panel'+(isN?' named':'');
+  document.getElementById('scLog').innerHTML='';document.getElementById('scEsito').className='sc-esito';document.getElementById('scEsito').textContent='';
+  let nHp=m.forza,gHp=S.hp;setBarre(nHp,gHp);
+  document.getElementById('scOv').classList.add('active');
+  const done=challenges.filter(c=>c.done).length,tot=challenges.length;
+  const cb=combatBonuses();
+  const critRoll=Math.random()<cb.critChance;
+  const eBon=cb.energiaEff*0.2; // Energia ridotta dalle maledizioni Spirito
+  const varchiBonus=(done/tot)*30;
+  const playerPower=(gHp+varchiBonus+(critRoll?20:0)+eBon)*cb.damageDealt;
+  const nemicoEffettivo=nHp*(1-cb.damageReduce);
+  const vince=playerPower>=nemicoEffettivo;
+  // Reward con bonus Opera
+  const moneteReward=Math.round((RARITY_TIERS[m.rarità||'comune']?.monete||10)*cb.moneteBonus);
+  // Drop check con bonus Spirito
+  const tier=RARITY_TIERS[m.rarità||'comune'];
+  const dropRoll=Math.random()<(tier.dropChance+cb.dropBonus);
+  const gemDrop=Math.random()<(tier.gemChance+cb.dropBonus*0.5);
+  const steps=[
+    {phase:'⚔ Scontro',log:'Il nemico si materializza...',delay:800},
+    {log:`Corpo LV${S.livelli.corpo} · Mente LV${S.livelli.mente} · Critico: ${Math.round(cb.critChance*100)}%`,delay:900},
+  ];
+  // Curse debuff log
+  if(cb.curseList.length>0){
+    cb.curseList.slice(0,2).forEach(cl=>{
+      steps.push({log:`🌑 ${cl.name} (${Math.round(cl.intensity*100)}%) — ${cl.effect}`,delay:700});
+    });
+  }
+  if(cb.buffElim) steps.push({log:'🌑 Maledizione Mente — buff post-card eliminati',delay:700});
+  if(m.maledetto) steps.push({log:'⚠ Mostro maledetto — forza aumentata',delay:700});
+  if(critRoll) steps.push({log:'⚡ Colpo critico! +20 potere',delay:700});
+  if(S.livelli.corpo>=3) steps.push({log:`🛡 Corpo LV${S.livelli.corpo}: -${Math.round(cb.damageReduce*100)}% danno ricevuto`,delay:600});
+  if(vince){
+    steps.push({log:'Il nemico cede sotto la pressione.',nHp:Math.max(0,nHp-50),shake:true,delay:900});
+    steps.push({log:'Sconfitto. +'+moneteReward+' Monete'+(dropRoll?' · 💊 Pozione trovata!':'')+(gemDrop?' · 💎 +5 Gemme':''),nHp:0,delay:700,phase:'✓ Vittoria',esito:'win',moneteReward,dropRoll,gemDrop,cat:m.cat});
+  } else {
+    const dannoRicevuto=Math.round(18*(1-cb.damageReduce));
+    steps.push({log:'Troppo forte. Ti colpisce per '+dannoRicevuto+' HP.',gHp:Math.max(0,gHp-dannoRicevuto),shake:true,delay:900});
+    steps.push({log:'Sei stato indebolito.',gHp:Math.max(0,gHp-dannoRicevuto),delay:700,phase:'✗ Sconfitta',esito:'lose',dannoRicevuto});
+  }
+  let i=0;
+  function next(){
+    if(i>=steps.length)return;const s=steps[i++];
+    if(s.log)document.getElementById('scLog').innerHTML='<span class="ll">'+s.log+'</span>';
+    if(s.nHp!==undefined)nHp=s.nHp;if(s.gHp!==undefined)gHp=s.gHp;
+    setBarre(nHp,gHp);
+    if(s.shake){const ic=document.getElementById('scIcon');ic.classList.remove('shake');void ic.offsetWidth;ic.classList.add('shake');}
+    if(s.phase)document.getElementById('scPhase').textContent=s.phase;
+    if(s.esito){
+      setTimeout(()=>{
+        const el=document.getElementById('scEsito');
+        el.textContent=s.esito==='win'?'Vittoria':'Sconfitta';el.className='sc-esito '+s.esito;
+        m.stato=s.esito==='win'?'vittoria':'sconfitta';
+        if(s.esito==='win'){
+          S.monete+=s.moneteReward||10;
+          if(s.gemDrop){S.gemme+=5;}
+          if(s.dropRoll){S.hp=Math.min(100,S.hp+15);toast('💊 Pozione! +15 HP','win');}
+          // XP alla categoria del mostro
+          if(s.cat) gainXP(s.cat, m.rarità==='named'?20:10);
+          if(!s.dropRoll) toast('✓ +'+( s.moneteReward||10)+' Monete'+(s.gemDrop?' · +5 Gemme':''),'win');
+        } else {
+          const d=s.dannoRicevuto||18;
+          S.hp=Math.max(0,S.hp-d);
+          // KO check
+          if(S.hp===0){
+            S.koCount++;
+            if(S.koCount>=3){S.monete=0;toast('💀 3° KO — Monete azzerate!','lose');}
+            else toast('💀 KO! ('+S.koCount+'/3) · 100 Monete per i soccorsi','lose');
+          } else toast('✗ -'+d+' HP','lose');
+        }
+        updHUD();if(currentInner==='scontri')renderScontri();setTimeout(closeSc,1800);
+      },400);return;
+    }
+    setTimeout(next,s.delay||900);
+  }
+  setTimeout(next,300);
+}
+function setBarre(n,g){
+  document.getElementById('scN').style.width=Math.max(0,n)+'%';document.getElementById('scG').style.width=Math.max(0,g)+'%';
+  document.getElementById('scNv').textContent=Math.max(0,Math.round(n));document.getElementById('scGv').textContent=Math.max(0,Math.round(g));
+}
+function closeSc(){document.getElementById('scOv').classList.remove('active')}
+const WISHLIST=[
+  {id:'w1',icon:'🥊',name:'Sacco da boxe',cat:'Allenamento',euro:100,gems:80,owned:false,
+    desc:'Sacco da boxe per allenamento domestico. Permette sessioni di bag work senza palestra.',
+    benefits:[{lbl:'POWER',val:'+buff permanente sbloccato'},{lbl:'Sessioni box',val:'+1 tipo disponibile'},{lbl:'Mostri',val:'Ombra Sedentarietà -20 forza base'}],
+    weight:'40kg circa · montaggio a soffitto o supporto'},
+  {id:'w2',icon:'🪨',name:'Anelli di legno',cat:'Calisthenics',euro:40,gems:32,owned:false,
+    desc:'Anelli ginnici in legno. Fondamentali per muscle-up, front lever e planche work.',
+    benefits:[{lbl:'Goal Planche',val:'+2 step/settimana sbloccati'},{lbl:'STR buff',val:'+5% permanente all\'acquisto'},{lbl:'XP sessione',val:'+15% su esercizi anelli'}],
+    weight:'Regolabili · max 150kg'},
+  {id:'w3',icon:'🔩',name:'Parallelette',cat:'Calisthenics',euro:40,gems:32,owned:false,
+    desc:'Parallele basse per dip, L-sit e handstand training.',
+    benefits:[{lbl:'Goal Planche',val:'+step L-sit sbloccato'},{lbl:'Handstand',val:'prerequisito tecnico'},{lbl:'XP sessione',val:'+10% su lavoro statico'}],
+    weight:'Pieghevoli · acciaio'},
+  {id:'w4',icon:'⚖️',name:'Gilet zavorrato',cat:'Allenamento',euro:50,gems:40,owned:false,
+    desc:'Gilet con zavorre rimovibili. Aumenta intensità di ogni esercizio a corpo libero.',
+    benefits:[{lbl:'POWER',val:'+buff temporaneo potenziato'},{lbl:'Difficoltà',val:'+tier challenge fisica'},{lbl:'Monete/sessione',val:'+20% se usato'}],
+    weight:'Fino a 20kg · taglia unica'},
+  {id:'w5',icon:'🏃',name:'Scarpe da corsa',cat:'Movimento',euro:90,gems:72,owned:false,
+    desc:'Scarpe tecniche per corsa e movimento outdoor.',
+    benefits:[{lbl:'ENDURANCE',val:'+stat sbloccata'},{lbl:'Evocazione bici',val:'estesa a corsa'},{lbl:'Energia base',val:'+5 al calcolo Locanda'}],
+    weight:'Taglia da definire'},
+  {id:'w6',icon:'💊',name:'Integratore vitamine',cat:'Salute',euro:20,gems:16,owned:false,
+    desc:'Complesso multivitaminico giornaliero.',
+    benefits:[{lbl:'Energia base',val:'+3 al calcolo Locanda'},{lbl:'HP regen',val:'+2/giorno passivi'},{lbl:'Debuff malattia',val:'-20% probabilità'}],
+    weight:'30 giorni di scorta'},
+  {id:'w7',icon:'🌊',name:'Lezioni windsurf',cat:'Esperienza',euro:150,gems:120,owned:false,
+    desc:'Pacchetto lezioni windsurf. Esperienza intensa, alta intensita fisica e mentale.',
+    benefits:[{lbl:'PEACE',val:'+buff permanente'},{lbl:'Evocazione',val:'Windsurf sbloccata (intensa)'},{lbl:'GOLD stat',val:'+esperienza sbloccata'}],
+    weight:'Stagionale · Riccione'},
+  {id:'w8',icon:'⌚',name:'Orologio sportivo',cat:'Tracking',euro:40,gems:32,owned:false,
+    desc:'Smartwatch per tracking allenamenti, sonno e frequenza cardiaca.',
+    benefits:[{lbl:'Locanda',val:'Sonno auto-compilato'},{lbl:'Challenge',val:'verifica automatica completamento'},{lbl:'Energia',val:'+precisione calcolo +5%'}],
+    weight:'Con cardiofrequenzimetro'},
+  {id:'w9',icon:'🥊',name:'Fasce da boxe',cat:'Allenamento',euro:5,gems:4,owned:true,
+    desc:'Fasce per protezione mani e polsi durante l\'allenamento.',
+    benefits:[{lbl:'Infortuni',val:'-30% probabilità'},{lbl:'Sessioni boxe',val:'prerequisito soddisfatto'}],
+    weight:'Acquistato'},
+];
+
+function renderZaino(){
+  document.getElementById('zainoList').innerHTML=`
+    <div class="zaino-menu-item" onclick="openSubview('sub-equipaggiamenti')">
+      <div class="zaino-menu-icon">⚔️</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Equipaggiamenti</div>
+        <div class="zaino-menu-sub">Oggetti acquistati e wishlist · ${WISHLIST.filter(x=>!x.owned).length} da sbloccare</div>
+      </div>
+      <div class="zaino-menu-arrow">›</div>
+    </div>
+    <div class="zaino-menu-item" onclick="openSubview('sub-diario')">
+      <div class="zaino-menu-icon">📓</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Diario</div>
+        <div class="zaino-menu-sub">Calendario · Sezione Io · Cronache</div>
+      </div>
+      <div class="zaino-menu-arrow">›</div>
+    </div>
+    <div class="zaino-menu-item" onclick="openSubview('sub-impostazioni')">
+      <div class="zaino-menu-icon">⚙️</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Impostazioni</div>
+        <div class="zaino-menu-sub">Stile · Tema · Meta-dettagli</div>
+      </div>
+      <div class="zaino-menu-arrow">›</div>
+    </div>`;
+}
+
+function openSubview(id){
+  document.getElementById(id).classList.add('active');
+  if(id==='sub-equipaggiamenti') renderEquipList();
+  if(id==='sub-habits') renderHabits();
+  if(id==='sub-diario') updHabitsMenuSub();
+  if(id==='sub-calendario') renderCalendario();
+}
+function closeSubview(id){document.getElementById(id).classList.remove('active');}
+
+function renderEquipList(){
+  const owned=WISHLIST.filter(x=>x.owned);
+  const wanted=WISHLIST.filter(x=>!x.owned);
+  let h='';
+  if(owned.length){
+    h+='<div class="sec">Equipaggiati</div>';
+    owned.forEach(item=>{
+      h+=`<div class="equip-item owned" onclick="openEquipSheet('${item.id}')">
+        <div class="equip-acc owned"></div>
+        <div class="equip-body">
+          <div class="equip-icon">${item.icon}</div>
+          <div class="equip-info"><div class="equip-name">${item.name}</div><div class="equip-cat">${item.cat}</div></div>
+          <div class="equip-price"><div class="equip-owned-badge">✓ posseduto</div></div>
+        </div></div>`;
+    });
+  }
+  h+='<div class="sec">Wishlist</div>';
+  wanted.forEach(item=>{
+    h+=`<div class="equip-item" onclick="openEquipSheet('${item.id}')">
+      <div class="equip-acc wanted"></div>
+      <div class="equip-body">
+        <div class="equip-icon">${item.icon}</div>
+        <div class="equip-info"><div class="equip-name">${item.name}</div><div class="equip-cat">${item.cat}</div></div>
+        <div class="equip-price">
+          <div class="equip-euro">€${item.euro}</div>
+          <div class="equip-gems">💎 ${item.gems}</div>
+        </div>
+      </div></div>`;
+  });
+  document.getElementById('equipList').innerHTML=h;
+}
+
+function openEquipSheet(id){
+  const item=WISHLIST.find(x=>x.id===id);if(!item)return;
+  const canBuy=!item.owned&&S.gemme>=item.gems;
+  document.getElementById('equipSheetPan').innerHTML=`
+    <div class="sh-handle"></div>
+    <div class="equip-detail-header">
+      <div class="equip-detail-icon">${item.icon}</div>
+      <div class="equip-detail-info">
+        <div class="equip-detail-name">${item.name}</div>
+        <div class="equip-detail-cat">${item.cat}</div>
+        ${item.owned?'<div style="font-family:Cinzel,serif;font-size:8px;letter-spacing:1px;color:var(--green);margin-top:4px">✓ POSSEDUTO</div>':''}
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);font-style:italic;line-height:1.6;margin-bottom:14px">${item.desc}</div>
+    <div class="sh-sec">Benefici in-game</div>
+    ${item.benefits.map(b=>`<div class="equip-stat-row"><span class="equip-stat-lbl">${b.lbl}</span><span class="equip-stat-val" style="color:var(--green)">${b.val}</span></div>`).join('')}
+    <div class="sh-sec">Dettagli</div>
+    <div class="equip-stat-row"><span class="equip-stat-lbl">Costo reale</span><span class="equip-stat-val" style="color:var(--text)">€${item.euro}</span></div>
+    <div class="equip-stat-row"><span class="equip-stat-lbl">Gemme richieste</span><span class="equip-stat-val" style="color:var(--blue)">💎 ${item.gems} ${!item.owned?'(hai '+S.gemme+')':''}</span></div>
+    <div class="equip-stat-row"><span class="equip-stat-lbl">Note</span><span class="equip-stat-val" style="color:var(--text-dim);font-size:10px;font-style:italic">${item.weight}</span></div>
+    ${!item.owned?`<button class="equip-buy-btn ${canBuy?'':'disabled-btn'}" onclick="markOwned('${item.id}')" ${canBuy?'':'disabled'}>
+      ${canBuy?'✓ Segna come acquistato':'💎 '+item.gems+' gemme richieste (hai '+S.gemme+')'}
+    </button>`:`<button class="equip-buy-btn owned-btn" disabled>✓ Già posseduto</button>`}`;
+  document.getElementById('equipSheetOv').classList.add('active');
+}
+function closeEquipSheet(){document.getElementById('equipSheetOv').classList.remove('active');}
+function markOwned(id){
+  const item=WISHLIST.find(x=>x.id===id);if(!item||item.owned)return;
+  if(S.gemme<item.gems){toast('Gemme insufficienti','lose');return;}
+  S.gemme-=item.gems;item.owned=true;updHUD();
+  closeEquipSheet();toast(item.icon+' '+item.name+' — sbloccato!','win');
+  renderEquipList();
+}
+
+renderVarchi();renderScontri();renderBoss();renderLocanda();updHUD();
+setTimeout(()=>{const p=mostri.find(m=>m.stato==='pending');if(p)triggerScontro(p);},3000);
+</script>
+<!-- ZAINO SUBVIEWS -->
+<div class="zaino-subview" id="sub-equipaggiamenti">
+  <div class="subview-header">
+    <button class="subview-back" onclick="closeSubview('sub-equipaggiamenti')">‹ Zaino</button>
+    <div class="subview-title">Equipaggiamenti</div>
+  </div>
+  <div class="scroll-area" id="equipList"></div>
+</div>
+<div class="zaino-subview" id="sub-diario">
+  <div class="subview-header">
+    <button class="subview-back" onclick="closeSubview('sub-diario')">‹ Zaino</button>
+    <div class="subview-title">Diario</div>
+  </div>
+  <div class="scroll-area">
+    <div class="zaino-menu-item" onclick="openSubview('sub-habits')">
+      <div class="zaino-menu-icon">🌑</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Abitudini</div>
+        <div class="zaino-menu-sub" id="habitsMenuSub">Gestisci le tue abitudini negative</div>
+      </div>
+      <div class="zaino-menu-arrow">›</div>
+    </div>
+    <div class="zaino-menu-item" onclick="openSubview('sub-calendario')">
+      <div class="zaino-menu-icon">📅</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Calendario</div>
+        <div class="zaino-menu-sub" id="calMenuSub">Test · Goal · Appuntamenti</div>
+      </div>
+      <div class="zaino-menu-arrow">›</div>
+    </div>
+    <div class="zaino-menu-item" onclick="">
+      <div class="zaino-menu-icon">👤</div>
+      <div class="zaino-menu-info">
+        <div class="zaino-menu-name">Io</div>
+        <div class="zaino-menu-sub">Profilo · Onboarding · In costruzione</div>
+      </div>
+      <div class="zaino-menu-arrow" style="opacity:0.3">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDARIO SUBVIEW -->
+<div class="zaino-subview" id="sub-calendario">
+  <div class="subview-header">
+    <button class="subview-back" onclick="closeSubview('sub-calendario')">‹ Diario</button>
+    <div class="subview-title" id="calTitle">Calendario</div>
+    <div style="display:flex;gap:6px;margin-left:auto">
+      <button id="calViewBtn" onclick="toggleCalView()" style="background:none;border:1px solid var(--border);border-radius:1px;padding:4px 8px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);cursor:pointer">Lista</button>
+    </div>
+  </div>
+  <div id="calContent" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<!-- ADD CALENDAR ITEM SHEET -->
+<div class="sheet-ov" id="addCalOv" onclick="if(event.target.id==='addCalOv')closeAddCal()">
+  <div class="sheet-pan">
+    <div class="sh-handle"></div>
+    <div class="sh-title" id="addCalTitle">Nuovo oggetto</div>
+    <div class="sh-sub" id="addCalSub">—</div>
+    <div style="display:flex;gap:6px;margin-bottom:14px" id="calTypePicker">
+      <div class="cal-type-btn sel" data-type="test" onclick="selectCalType(this)">🎯 Test</div>
+      <div class="cal-type-btn" data-type="goal" onclick="selectCalType(this)">🏆 Goal</div>
+      <div class="cal-type-btn" data-type="appointment" onclick="selectCalType(this)">📌 Appuntamento</div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-lbl">Nome</div>
+      <input class="form-inp" id="calName" placeholder="es. Esame di Economia"/>
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-lbl">Data</div>
+      <input class="form-inp" id="calDate" type="date"/>
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-lbl">Priorità</div>
+      <select class="form-sel" id="calPriorita" style="width:100%;margin-top:4px">
+        <option value="inderogabile">🔴 Inderogabile</option>
+        <option value="importante" selected>🟡 Importante</option>
+        <option value="facoltativa">🟢 Facoltativa</option>
+      </select>
+    </div>
+    <div style="margin-bottom:10px" id="calCatRow">
+      <div class="form-lbl">Categoria</div>
+      <select class="form-sel" id="calCat" style="width:100%;margin-top:4px">
+        <option value="mente">📚 Mente</option>
+        <option value="corpo">⚔️ Corpo</option>
+        <option value="opera">💼 Opera</option>
+        <option value="spirito">🌿 Spirito</option>
+      </select>
+    </div>
+    <div style="margin-bottom:14px">
+      <div class="form-lbl">Note (opzionale)</div>
+      <input class="form-inp" id="calNote" placeholder="Dettagli aggiuntivi..."/>
+    </div>
+    <div class="form-btns">
+      <button class="form-btn no" onclick="closeAddCal()">Annulla</button>
+      <button class="form-btn ok" onclick="saveCalItem()">Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAL ITEM DETAIL SHEET -->
+<div class="sheet-ov" id="calDetailOv" onclick="if(event.target.id==='calDetailOv')closeCalDetail()">
+  <div class="sheet-pan" id="calDetailPan"></div>
+</div>
+
+<!-- HABITS SUBVIEW -->
+<div class="zaino-subview" id="sub-habits">
+  <div class="subview-header">
+    <button class="subview-back" onclick="closeSubview('sub-habits')">‹ Diario</button>
+    <div class="subview-title">Abitudini</div>
+    <button onclick="openAddHabit()" style="margin-left:auto;background:none;border:1px solid var(--purple);border-radius:1px;padding:4px 10px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#9b6fd0;cursor:pointer">+ Nuova</button>
+  </div>
+  <div class="scroll-area" id="habitsList"></div>
+</div>
+
+<!-- HABIT DETAIL SHEET -->
+<div class="sheet-ov" id="habitSheetOv" onclick="if(event.target.id==='habitSheetOv')closeHabitSheet()">
+  <div class="sheet-pan" id="habitSheetPan"></div>
+</div>
+
+<!-- ADD HABIT SHEET -->
+<div class="sheet-ov" id="addHabitOv" onclick="if(event.target.id==='addHabitOv')closeAddHabit()">
+  <div class="sheet-pan">
+    <div class="sh-handle"></div>
+    <div class="sh-title">Nuova Abitudine</div>
+    <div class="sh-sub">Dichiara un'abitudine negativa da decostruire</div>
+    <div style="margin-bottom:12px">
+      <div class="form-lbl">Nome</div>
+      <input class="form-inp" id="hName" placeholder="es. Doom scrolling"/>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="form-lbl">Categorie toccate</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="hCatGrid">
+        <div class="hcat-btn" data-cat="corpo" onclick="toggleHCat(this)">⚔️ Corpo</div>
+        <div class="hcat-btn" data-cat="mente" onclick="toggleHCat(this)">📚 Mente</div>
+        <div class="hcat-btn" data-cat="opera" onclick="toggleHCat(this)">💼 Opera</div>
+        <div class="hcat-btn" data-cat="spirito" onclick="toggleHCat(this)">🌿 Spirito</div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="form-lbl">Impatto</div>
+      <select class="form-sel" id="hImpatto" style="width:100%;margin-top:4px">
+        <option value="lieve">Lieve</option>
+        <option value="medio" selected>Medio</option>
+        <option value="forte">Forte</option>
+        <option value="devastante">Devastante</option>
+      </select>
+    </div>
+    <div style="margin-bottom:16px">
+      <div class="form-lbl">Frequenza</div>
+      <select class="form-sel" id="hFrequenza" style="width:100%;margin-top:4px">
+        <option value="raramente">Raramente (1–2x settimana)</option>
+        <option value="spesso">Spesso (3–4x settimana)</option>
+        <option value="quotidiana" selected>Quotidiana</option>
+      </select>
+    </div>
+    <div class="form-btns">
+      <button class="form-btn no" onclick="closeAddHabit()">Annulla</button>
+      <button class="form-btn ok" onclick="saveHabit()">Aggiungi</button>
+    </div>
+  </div>
+</div>
+<div class="zaino-subview" id="sub-impostazioni">
+  <div class="subview-header">
+    <button class="subview-back" onclick="closeSubview('sub-impostazioni')">‹ Zaino</button>
+    <div class="subview-title">Impostazioni</div>
+  </div>
+  <div class="placeholder-view">
+    <div class="placeholder-icon">⚙️</div>
+    <div class="placeholder-title">Impostazioni</div>
+    <div class="placeholder-sub">Stile · Tema · Meta-dettagli dell'app.<br>In costruzione.</div>
+  </div>
+</div>
+</body>
+</html>
